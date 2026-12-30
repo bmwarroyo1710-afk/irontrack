@@ -185,6 +185,7 @@
                     <div class="flex flex-wrap gap-2 pt-2">
                         <button type="button" id="addExerciseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">+ Add Exercise</button>
                         <button type="button" id="saveWorkoutBtn" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">Save Workout</button>
+                        <button type="button" id="cancelEditWorkoutBtn" class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-300 transition">Cancel Edit</button>
                     </div>
                 </div>
 
@@ -792,6 +793,7 @@
             var foodStream = null;
             var machineStream = null;
             var bodyStream = null;
+            var editingWorkoutId = null;
             var builderExercises = [
                 { name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }
             ];
@@ -1472,7 +1474,10 @@
                             '</div>' +
                             '<p class="text-[11px] text-slate-400">' + exText + '</p>' +
                         '</div>' +
-                        '<button type="button" data-del-workout="' + w.id + '" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Delete</button>' +
+                        '<div class="flex items-center gap-1.5">' +
+                            '<button type="button" data-edit-workout="' + w.id + '" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-[11px] font-semibold">Edit</button>' +
+                            '<button type="button" data-del-workout="' + w.id + '" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Delete</button>' +
+                        '</div>' +
                     '</div>';
                 }).join('');
             }
@@ -2128,40 +2133,44 @@
                     if (swap && swap.value) {
                         var idx = Number(swap.getAttribute('data-swap-idx'));
                         var lib = findLibraryExercise(swap.value);
-                        if (lib) {
-                            builderExercises[idx] = {
-                                name: lib.name,
-                                weight: getSuggestedProgressiveWeight(lib.name, lib.weight),
-                                reps: lib.reps,
-                                sets: lib.sets,
-                                rest: lib.rest,
-                                setRows: []
-                            };
+                        if (lib && builderExercises[idx]) {
+                            builderExercises[idx].name = lib.name;
+                            builderExercises[idx].weight = getSuggestedProgressiveWeight(lib.name, lib.weight);
+                            builderExercises[idx].reps = lib.reps;
+                            builderExercises[idx].sets = lib.sets;
+                            builderExercises[idx].rest = lib.rest;
+                            builderExercises[idx].setRows = [];
                             renderBuilder();
+                            showToast('Swapped to ' + lib.name);
+                        }
+                    }
+                });
+                on('exerciseBuilder', 'input', function (e) {
+                    var exInput = e.target.closest('[data-ex-idx]');
+                    if (exInput) {
+                        var idx = Number(exInput.getAttribute('data-ex-idx'));
+                        var field = exInput.getAttribute('data-field');
+                        if (builderExercises[idx] && field) {
+                            builderExercises[idx][field] = field === 'name' ? exInput.value : (Number(exInput.value) || 0);
+                            if (field === 'sets' || field === 'weight' || field === 'reps') {
+                                builderExercises[idx].setRows = [];
+                                if (field === 'sets') renderBuilder();
+                            }
                         }
                         return;
                     }
-                    var setIn = e.target.closest('[data-set-ex]');
-                    if (setIn) {
-                        var ei = Number(setIn.getAttribute('data-set-ex'));
-                        var si = Number(setIn.getAttribute('data-set-idx'));
-                        var sf = setIn.getAttribute('data-set-field');
-                        ensureSetRows(builderExercises[ei]);
-                        builderExercises[ei].setRows[si][sf] = Number(setIn.value) || 0;
-                        renderBuilder();
-                        return;
-                    }
-                    var inp = e.target.closest('[data-ex-idx]');
-                    if (inp) {
-                        var i = Number(inp.getAttribute('data-ex-idx'));
-                        var f = inp.getAttribute('data-field');
-                        builderExercises[i][f] = f === 'name' ? inp.value : (Number(inp.value) || 0);
-                        if (f === 'sets' || f === 'weight' || f === 'reps') builderExercises[i].setRows = [];
-                        renderBuilder();
+                    var setInput = e.target.closest('[data-set-ex]');
+                    if (setInput) {
+                        var sEx = Number(setInput.getAttribute('data-set-ex'));
+                        var sIdx = Number(setInput.getAttribute('data-set-idx'));
+                        var sField = setInput.getAttribute('data-set-field');
+                        if (builderExercises[sEx] && builderExercises[sEx].setRows && builderExercises[sEx].setRows[sIdx]) {
+                            builderExercises[sEx].setRows[sIdx][sField] = Number(setInput.value) || 0;
+                        }
                     }
                 });
 
-                // Save Workout
+                // Save / Update Workout
                 on('saveWorkoutBtn', 'click', function () {
                     var p = getActive();
                     var name = (document.getElementById('workoutNameInput').value || '').trim() || 'Workout';
@@ -2171,17 +2180,50 @@
                     var exs = builderExercises.filter(function (e) { return (e.name || '').trim(); });
                     if (!exs.length) { showToast('Add at least one exercise.'); return; }
                     if (!p.workouts) p.workouts = [];
-                    p.workouts.push({
-                        id: 'w_' + Date.now(),
-                        name: name,
-                        date: date,
-                        durationMin: durationMin,
-                        caloriesBurned: caloriesBurned,
-                        exercises: JSON.parse(JSON.stringify(exs))
-                    });
-                    scheduleCloudSync();
-                    renderAll();
-                    showToast('Workout saved!');
+                    if (editingWorkoutId) {
+                        var idx = p.workouts.findIndex(function (w) { return w.id === editingWorkoutId; });
+                        if (idx !== -1) {
+                            p.workouts[idx] = {
+                                id: editingWorkoutId,
+                                name: name,
+                                date: date,
+                                durationMin: durationMin,
+                                caloriesBurned: caloriesBurned,
+                                exercises: JSON.parse(JSON.stringify(exs))
+                            };
+                        }
+                        editingWorkoutId = null;
+                        document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
+                        document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
+                        scheduleCloudSync();
+                        renderAll();
+                        showToast('Workout updated!');
+                    } else {
+                        p.workouts.push({
+                            id: 'w_' + Date.now(),
+                            name: name,
+                            date: date,
+                            durationMin: durationMin,
+                            caloriesBurned: caloriesBurned,
+                            exercises: JSON.parse(JSON.stringify(exs))
+                        });
+                        scheduleCloudSync();
+                        renderAll();
+                        showToast('Workout saved!');
+                    }
+                });
+
+                on('cancelEditWorkoutBtn', 'click', function () {
+                    editingWorkoutId = null;
+                    document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
+                    document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
+                    document.getElementById('workoutNameInput').value = '';
+                    document.getElementById('workoutDateInput').value = todayISO();
+                    document.getElementById('workoutDurationInput').value = '';
+                    document.getElementById('workoutCaloriesInput').value = '';
+                    builderExercises = [{ name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }];
+                    renderBuilder();
+                    showToast('Edit canceled.');
                 });
 
                 // Smartwatch Summary Screenshot AI Scanner
@@ -2196,8 +2238,27 @@
                     e.target.value = '';
                 });
 
-                // Delete Workout
+                // Edit or Delete Workout
                 on('historyList', 'click', function (e) {
+                    var editBtn = e.target.closest('[data-edit-workout]');
+                    if (editBtn) {
+                        var eid = editBtn.getAttribute('data-edit-workout');
+                        var pEdit = getActive();
+                        var target = (pEdit.workouts || []).find(function (w) { return w.id === eid; });
+                        if (target) {
+                            editingWorkoutId = target.id;
+                            document.getElementById('workoutNameInput').value = target.name || '';
+                            document.getElementById('workoutDateInput').value = target.date || todayISO();
+                            document.getElementById('workoutDurationInput').value = target.durationMin || '';
+                            document.getElementById('workoutCaloriesInput').value = target.caloriesBurned || '';
+                            builderExercises = JSON.parse(JSON.stringify(target.exercises || []));
+                            document.getElementById('saveWorkoutBtn').textContent = 'Update Workout';
+                            document.getElementById('cancelEditWorkoutBtn').classList.remove('hidden');
+                            switchTab('log');
+                            showToast('Editing: ' + (target.name || 'Workout'));
+                        }
+                        return;
+                    }
                     var btn = e.target.closest('[data-del-workout]');
                     if (!btn) return;
                     var id = btn.getAttribute('data-del-workout');
