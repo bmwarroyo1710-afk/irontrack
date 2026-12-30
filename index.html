@@ -1365,6 +1365,19 @@
                             return '<option value="' + opt.name.replace(/"/g, '&quot;') + '">' + opt.name + '</option>';
                         }).join('');
 
+                    var isLinkedPrev = Boolean(ex.supersetWithPrev && idx > 0);
+                    var nextEx = builderExercises[idx + 1];
+                    var isLinkedNext = Boolean(nextEx && nextEx.supersetWithPrev);
+                    var inSuperset = isLinkedPrev || isLinkedNext;
+                    var ssBadge = isLinkedPrev
+                        ? '<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold uppercase tracking-wide">⇄ Superset</span>'
+                        : '';
+                    var ssBtn = idx < builderExercises.length - 1
+                        ? '<button type="button" data-toggle-superset="' + idx + '" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ' +
+                            (isLinkedNext ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-cyan-300') + '">' +
+                            (isLinkedNext ? 'Unlink SS' : '⇄ Superset') + '</button>'
+                        : '';
+
                     var stepBump = appState.unit === 'lb' ? 5 : 2.5;
                     var setRowsHtml = ex.setRows.map(function (sr, sIdx) {
                         var nextHint = sIdx < ex.setRows.length - 1
@@ -1378,10 +1391,12 @@
                         '</div>';
                     }).join('');
 
-                    return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">' +
+                    return '<div class="p-3 rounded-xl bg-slate-950/70 border ' + (inSuperset ? 'border-cyan-500/50 border-l-4 border-l-cyan-400' : 'border-slate-800') + ' space-y-2.5">' +
                         '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                            ssBadge +
                             '<input type="text" data-ex-idx="' + idx + '" data-field="name" value="' + (ex.name || '').replace(/"/g, '&quot;') + '" placeholder="Exercise name" class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-cyan-400" />' +
                             '<select data-swap-idx="' + idx + '" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-cyan-300 outline-none">' + swapHtml + '</select>' +
+                            ssBtn +
                             '<button type="button" data-remove-ex="' + idx + '" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Remove</button>' +
                         '</div>' +
                         '<div class="grid grid-cols-4 gap-2 text-[11px]">' +
@@ -1439,9 +1454,9 @@
                     return;
                 }
                 el.innerHTML = list.map(function (w) {
-                    var exCount = (w.exercises || []).length;
-                    var exText = (w.exercises || []).map(function (e) {
-                        return e.name + ' (' + (e.sets || 1) + '×' + (e.reps || 1) + ' @ ' + (e.weight || 0) + ' ' + appState.unit + ')';
+                    var exText = (w.exercises || []).map(function (e, i) {
+                        var prefix = (e.supersetWithPrev && i > 0) ? '⇄ [SS] ' : '';
+                        return prefix + e.name + ' (' + (e.sets || 1) + '×' + (e.reps || 1) + ' @ ' + (e.weight || 0) + ' ' + appState.unit + ')';
                     }).join(' · ');
                     var watchBadges = '';
                     if (w.durationMin) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">' + w.durationMin + ' min</span>';
@@ -2091,9 +2106,19 @@
                     renderBuilder();
                 });
                 on('exerciseBuilder', 'click', function (e) {
+                    var ss = e.target.closest('[data-toggle-superset]');
+                    if (ss) {
+                        var sIdx = Number(ss.getAttribute('data-toggle-superset'));
+                        if (builderExercises[sIdx + 1]) {
+                            builderExercises[sIdx + 1].supersetWithPrev = !builderExercises[sIdx + 1].supersetWithPrev;
+                            renderBuilder();
+                        }
+                        return;
+                    }
                     var rm = e.target.closest('[data-remove-ex]');
                     if (rm) {
                         builderExercises.splice(Number(rm.getAttribute('data-remove-ex')), 1);
+                        if (builderExercises[0]) builderExercises[0].supersetWithPrev = false;
                         renderBuilder();
                     }
                 });
