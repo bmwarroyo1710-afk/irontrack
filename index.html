@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IronTrack — Workout, Body & Macro Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, #0f172a 0%, #020617 55%, #000000 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        .hud-card {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            border-radius: 1rem;
+            backdrop-filter: blur(12px);
+        }
+        .tab-btn.active {
+            background: rgba(6, 182, 212, 0.16);
+            color: #67e8f9;
+            border-color: rgba(6, 182, 212, 0.45);
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 flex items-center justify-center text-slate-950 font-extrabold text-sm shrink-0">IT</div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">IronTrack</h1>
+                    <p class="text-[11px] text-slate-400 truncate">Workouts · PRs · Body · Macros</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="unitToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">lb</button>
+                <button type="button" id="cloudSyncBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-2 transition">
+                    <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="cloudStatusText" class="hidden sm:inline">Connecting...</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" data-tab="dashboard" class="tab-btn active px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">Dashboard</button>
+            <button type="button" data-tab="log" class="tab-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">Log Workout</button>
+            <button type="button" data-tab="prs" class="tab-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">Exercise PRs</button>
+            <button type="button" data-tab="history" class="tab-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">History</button>
+            <button type="button" data-tab="body" class="tab-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">Body &amp; Goals</button>
+            <button type="button" data-tab="macros" class="tab-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap transition">Macros</button>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+        <!-- ================= TAB: DASHBOARD ================= -->
+        <section id="tab-dashboard" class="space-y-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="hud-card p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400">Workouts Logged</p>
+                    <p id="kpiWorkouts" class="text-2xl font-extrabold text-white mt-1">0</p>
+                </div>
+                <div class="hud-card p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400">Current Weight</p>
+                    <p id="kpiWeight" class="text-2xl font-extrabold text-cyan-300 mt-1">--</p>
+                </div>
+                <div class="hud-card p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400">Goal Weight</p>
+                    <p id="kpiGoalWeight" class="text-2xl font-extrabold text-emerald-300 mt-1">--</p>
+                </div>
+                <div class="hud-card p-4">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400">Today's Calories</p>
+                    <p id="kpiCalories" class="text-2xl font-extrabold text-amber-300 mt-1">0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="hud-card p-4 lg:col-span-2 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-white">Today's Macro Progress</h2>
+                        <button type="button" id="dashGoToMacrosBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 transition">Open Tab →</button>
+                    </div>
+                    <div id="dashMacroBars" class="space-y-3 pt-1"></div>
+                </div>
+                <div class="hud-card p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-white">Body &amp; Goal Summary</h2>
+                        <button type="button" id="dashGoToBodyBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 transition">Open Tab →</button>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">Profile</span><span id="dashProfileName" class="font-semibold text-white">Main</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">Remaining to Goal</span><span id="dashRemaining" class="font-semibold text-cyan-300">--</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">Body Fat %</span><span id="dashBodyFat" class="font-semibold text-white">--</span></div>
+                        <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">Daily Target</span><span id="dashCalTarget" class="font-semibold text-emerald-300">--</span></div>
+                        <div class="flex justify-between py-1.5"><span class="text-slate-400">PRs Tracked</span><span id="dashPrCount" class="font-semibold text-amber-300">0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Workout Streak & Watch Totals -->
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">This Week's Streak &amp; Watch Totals</h2>
+                        <p class="text-[11px] text-slate-400">Mon–Sun workout consistency &amp; smartwatch summary</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold"><span id="dashWeekDays">0</span> / 7 days</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold"><span id="dashWeekMin">0</span> min</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold"><span id="dashWeekCal">0</span> kcal burned</span>
+                    </div>
+                </div>
+                <div id="dashWeekStrip" class="grid grid-cols-7 gap-2"></div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: LOG WORKOUT ================= -->
+        <section id="tab-log" class="hidden space-y-4">
+            <!-- Recommended Workout Splits -->
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Recommended Workout Splits</h2>
+                        <p id="splitGoalSubtitle" class="text-[11px] text-slate-400">Tailored to your weight goal &amp; PR targets</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" data-split-mode="auto" class="split-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Auto Goal</button>
+                        <button type="button" data-split-mode="pr" class="split-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">New PR Focus</button>
+                    </div>
+                </div>
+                <div id="recommendedSplitsList" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                <div id="weeklySplitPreview" class="hidden pt-2 border-t border-slate-800 space-y-2"></div>
+                <div id="sessionFocusBar" class="hidden pt-2 border-t border-slate-800 flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <!-- Builder + Compact Sticky Rest Timer -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div class="hud-card p-4 lg:col-span-2 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="sm:col-span-2 lg:col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Workout Name</label>
+                            <input id="workoutNameInput" type="text" placeholder="e.g., Push Day" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Date</label>
+                            <input id="workoutDateInput" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-1">
+                            <label class="block text-[11px] text-slate-400 mb-1">Duration (min)</label>
+                            <input id="workoutDurationInput" type="number" min="0" placeholder="e.g., 55" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-1">
+                            <label class="block text-[11px] text-slate-400 mb-1">Calories Burned</label>
+                            <input id="workoutCaloriesInput" type="number" min="0" placeholder="e.g., 420" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-2 flex items-end">
+                            <label class="w-full py-2 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-semibold text-cyan-300 text-center cursor-pointer transition">
+                                Scan Watch Summary (AI)
+                                <input id="watchFileInput" type="file" accept="image/*" class="hidden" />
+                            </label>
+                        </div>
+                    </div>
+                    <p id="watchScanStatus" class="hidden text-[11px] text-cyan-300"></p>
+
+                    <div id="exerciseBuilder" class="space-y-3"></div>
+
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <button type="button" id="addExerciseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">+ Add Exercise</button>
+                        <button type="button" id="saveWorkoutBtn" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">Save Workout</button>
+                    </div>
+                </div>
+
+                <!-- Compact Sticky Rest Timer -->
+                <div class="hud-card p-4 space-y-3 lg:sticky lg:top-20 lg:self-start">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-white">Rest Timer</h3>
+                        <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Auto</span>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/90 border border-slate-800 py-4 text-center">
+                        <div id="restTimerDisplay" class="text-3xl sm:text-4xl font-extrabold font-mono text-cyan-300 tracking-wider">01:30</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" id="restStartBtn" class="flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">Start</button>
+                        <button type="button" id="restResetBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">Reset</button>
+                    </div>
+                    <div class="flex gap-1.5 justify-center">
+                        <button type="button" data-rest="60" class="rest-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">60s</button>
+                        <button type="button" data-rest="90" class="rest-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">90s</button>
+                        <button type="button" data-rest="120" class="rest-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">120s</button>
+                        <button type="button" data-rest="180" class="rest-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">180s</button>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+                        <button type="button" id="openMachineScanBtn" class="w-full py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Scan Machine (AI)</button>
+                        <button type="button" id="openPlateCalcBtn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300 transition">Plate Calc</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: EXERCISE PRs ================= -->
+        <section id="tab-prs" class="hidden space-y-4">
+            <div class="hud-card p-4 space-y-3">
+                <h2 class="text-sm font-bold text-white">Personal Records (Estimated 1RM &amp; Max Weight)</h2>
+                <div id="prsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: HISTORY ================= -->
+        <section id="tab-history" class="hidden space-y-4">
+            <div class="hud-card p-4 space-y-3">
+                <h2 class="text-sm font-bold text-white">Workout History</h2>
+                <div id="historyList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: BODY & GOALS ================= -->
+        <section id="tab-body" class="hidden space-y-4">
+            <!-- Profile Switcher & Cloud Reload Bar -->
+            <div class="hud-card p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-400">Active Profile:</span>
+                    <select id="profileSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-cyan-400"></select>
+                    <button type="button" id="newProfileBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">+ New Profile</button>
+                    <button type="button" id="reloadCloudProfileBtn" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-semibold text-cyan-300 transition">Reload Profile from Cloud</button>
+                </div>
+                <span class="text-[11px] text-slate-400">Auto-synced with your IronTrack Google Sheet</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="hud-card p-4 space-y-3">
+                    <h2 class="text-sm font-bold text-white">Profile &amp; Goals</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Profile Name</label>
+                            <input id="profName" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Current Weight (<span class="unit-label">lb</span>)</label>
+                            <input id="profWeight" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Goal Weight (<span class="unit-label">lb</span>)</label>
+                            <input id="profGoalWeight" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Height (in)</label>
+                            <input id="profHeight" type="number" step="0.5" placeholder="e.g., 70" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Age</label>
+                            <input id="profAge" type="number" placeholder="e.g., 28" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Sex</label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="sexMaleBtn" class="py-2 rounded-xl text-xs font-semibold border border-cyan-500/40 bg-cyan-500/20 text-cyan-300">Male</button>
+                                <button type="button" id="sexFemaleBtn" class="py-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-300">Female</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Activity Level</label>
+                            <select id="profActivity" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-cyan-400">
+                                <option value="1.2">Sedentary</option>
+                                <option value="1.375">Light (1–3 d/wk)</option>
+                                <option value="1.55">Moderate (3–5 d/wk)</option>
+                                <option value="1.725">Active (6–7 d/wk)</option>
+                                <option value="1.9">Athlete</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Daily Calories Target</label>
+                            <input id="profCalTarget" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                            <div class="flex gap-1 mt-1.5">
+                                <button type="button" id="calModeAutoBtn" class="flex-1 py-1 rounded-lg text-[10px] font-semibold border border-slate-700 bg-slate-900 text-slate-300">Auto (TDEE)</button>
+                                <button type="button" id="calModeManualBtn" class="flex-1 py-1 rounded-lg text-[10px] font-semibold border border-cyan-500/40 bg-cyan-500/20 text-cyan-300">Manual</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Body Fat %</label>
+                            <input id="profBodyFat" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                        </div>
+                    </div>
+
+                    <!-- Macro Split Mode (Recommended vs Custom Sliders) -->
+                    <div class="pt-2 border-t border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white">Macro Targets Mode</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" id="macroModeRecBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Recommended</button>
+                                <button type="button" id="macroModeCustomBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">Custom</button>
+                            </div>
+                        </div>
+                        <div id="customMacroSliders" class="hidden space-y-2 text-[11px]">
+                            <div class="flex items-center gap-2"><span class="w-16 text-emerald-300">Protein</span><input id="slidePro" type="range" min="15" max="50" value="30" class="flex-1 accent-emerald-400" /><span id="slideProVal" class="w-9 text-right font-mono text-white">30%</span></div>
+                            <div class="flex items-center gap-2"><span class="w-16 text-amber-300">Carbs</span><input id="slideCarb" type="range" min="15" max="60" value="40" class="flex-1 accent-amber-400" /><span id="slideCarbVal" class="w-9 text-right font-mono text-white">40%</span></div>
+                            <div class="flex items-center gap-2"><span class="w-16 text-rose-300">Fats</span><input id="slideFat" type="range" min="15" max="50" value="30" class="flex-1 accent-rose-400" /><span id="slideFatVal" class="w-9 text-right font-mono text-white">30%</span></div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="saveProfileBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Save Profile &amp; Goals</button>
+                </div>
+
+                <div class="hud-card p-4 space-y-3">
+                    <h2 class="text-sm font-bold text-white">Weight Progress</h2>
+                    <div class="h-64">
+                        <canvas id="weightChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-white">Check-Ins &amp; Body Scan Log</h2>
+                    <button type="button" id="openBodyScanBtn" class="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Scan Body Comp (AI)</button>
+                </div>
+                <form id="checkInForm" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <input id="checkInDate" type="date" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="checkInWeight" type="number" step="0.1" placeholder="Weight" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="checkInBf" type="number" step="0.1" placeholder="Body Fat %" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="submit" class="py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">+ Log Check-In</button>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th class="py-2 pr-3">Date</th>
+                                <th class="py-2 pr-3">Weight</th>
+                                <th class="py-2 pr-3">Body Fat %</th>
+                                <th class="py-2 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bodyScanTableBody" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: MACROS ================= -->
+        <section id="tab-macros" class="hidden space-y-4">
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-white">Daily Macro Tracker</h2>
+                    <div class="flex items-center gap-2">
+                        <input id="macroDateInput" type="date" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white" />
+                        <button type="button" id="openFoodScanBtn" class="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Scan Food (AI)</button>
+                    </div>
+                </div>
+
+                <!-- Progress Bars -->
+                <div id="macroSummaryGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+                <!-- Coaching Banner -->
+                <div id="macroCoachingBanner" class="hidden rounded-xl p-3 border text-xs"></div>
+
+                <!-- Recommended Low-Fat Carb Boosters -->
+                <div id="carbBoostersRow" class="hidden space-y-1.5">
+                    <p class="text-[11px] font-semibold text-amber-300">Quick-Fix Low-Fat Carb Boosters (tap to log):</p>
+                    <div id="carbBoostersList" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Add Meal Form -->
+            <div class="hud-card p-4 space-y-3">
+                <h3 class="text-sm font-bold text-white">Log Meal or Supplement</h3>
+                <form id="macroForm" class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                    <input id="mealNameInput" type="text" placeholder="Food / Meal name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <select id="mealSlotInput" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                        <option value="Breakfast">Breakfast</option>
+                        <option value="Lunch">Lunch</option>
+                        <option value="Dinner">Dinner</option>
+                        <option value="Snack">Snack</option>
+                        <option value="Post-Workout">Post-Workout</option>
+                        <option value="Supplement">Supplement</option>
+                    </select>
+                    <input id="mealProInput" type="number" placeholder="Protein (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="mealCarbInput" type="number" placeholder="Carbs (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="mealFatInput" type="number" placeholder="Fats (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="submit" class="col-span-2 sm:col-span-6 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">+ Add Entry</button>
+                </form>
+            </div>
+
+            <!-- Recommended Meals to Make -->
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Recommended Meals to Make</h3>
+                        <p id="recMealsSubtitle" class="text-[11px] text-slate-400">Suggestions based on your remaining macros</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <div id="recMealSlotChips" class="flex flex-wrap gap-1.5"></div>
+                        <button type="button" id="genAiMealsBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 transition">Generate AI Ideas</button>
+                    </div>
+                </div>
+                <p id="aiMealsStatus" class="hidden text-[11px] text-purple-300"></p>
+                <div id="recommendedMealsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Saved Favorite Meals -->
+            <div class="hud-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white">★ Saved Favorite Meals</h3>
+                    <span class="text-[11px] text-slate-400">Tap a favorite to log it instantly</span>
+                </div>
+                <div id="favoriteMealsList" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Logged Meals with Organization Controls -->
+            <div class="hud-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white">Logged Meals &amp; Supplements</h3>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="mealViewGroupedBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Grouped</button>
+                        <button type="button" id="mealViewFlatBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">Flat List</button>
+                    </div>
+                </div>
+                <div id="mealFilterChips" class="flex flex-wrap gap-1.5"></div>
+                <div id="loggedMealsList" class="space-y-3"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL: CLOUD SYNC ================= -->
+    <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-md p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Google Sheets Cloud Sync</h3>
+                <button type="button" id="closeCloudModalBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Your Web App URL is auto-connected. You can pull or push manually below.</p>
+            <p id="cloudLastSynced" class="text-[11px] font-medium text-slate-300">Last synced: Not yet this session</p>
+            <input id="cloudUrlInput" type="url" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <div class="flex gap-2">
+                <button type="button" id="saveCloudPullBtn" class="flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Load from Cloud</button>
+                <button type="button" id="saveCloudPushBtn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Save to Cloud</button>
+            </div>
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+                <p class="text-[11px] font-semibold text-slate-400">Local Backup Safety Net (.json)</p>
+                <div class="flex gap-2">
+                    <button type="button" id="exportBackupBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Download Backup</button>
+                    <label class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 text-center cursor-pointer transition">
+                        Restore Backup
+                        <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: AI FOOD SCANNER ================= -->
+    <div id="foodScanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">AI Food &amp; Supplement Scanner</h3>
+                <button type="button" id="closeFoodScanBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <video id="foodVideo" autoplay playsinline class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black"></video>
+            <img id="foodPreviewImg" alt="Food preview" class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black" />
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="foodOpenCamBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">Open Camera</button>
+                <button type="button" id="foodSnapBtn" class="hidden flex-1 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-semibold">Capture</button>
+                <label class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-purple-300 text-center cursor-pointer">
+                    Upload Photo
+                    <input id="foodFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+            </div>
+            <p id="foodScanStatus" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                <input id="foodScanName" type="text" placeholder="Item name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="foodScanPro" type="number" placeholder="Protein (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="foodScanCarb" type="number" placeholder="Carbs (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="foodScanFat" type="number" placeholder="Fats (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <select id="foodScanSlot" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <option value="Breakfast">Breakfast</option>
+                    <option value="Lunch">Lunch</option>
+                    <option value="Dinner">Dinner</option>
+                    <option value="Snack">Snack</option>
+                    <option value="Post-Workout">Post-Workout</option>
+                    <option value="Supplement">Supplement</option>
+                </select>
+            </div>
+            <button type="button" id="logFoodScanBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">+ Log Scanned Entry</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: AI MACHINE & WEIGHT STACK SCANNER ================= -->
+    <div id="machineScanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">AI Machine &amp; Weight Stack Scanner</h3>
+                    <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">Camera</span>
+                </div>
+                <button type="button" id="closeMachineScanBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <video id="machineVideo" autoplay playsinline class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black"></video>
+            <img id="machinePreviewImg" alt="Machine preview" class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black" />
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="machineOpenCamBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">Open Camera</button>
+                <button type="button" id="machineSnapBtn" class="hidden flex-1 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-semibold">Capture</button>
+                <label class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-purple-300 text-center cursor-pointer">
+                    Upload Photo
+                    <input id="machineFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+            </div>
+            <p id="machineScanStatus" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                <input id="machineScanName" type="text" placeholder="e.g., Seated Chest Press Machine" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="machineScanWeight" type="number" step="0.5" placeholder="Weight" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="machineScanReps" type="number" value="10" placeholder="Reps" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="machineScanSets" type="number" value="3" placeholder="Sets" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="machineScanRest" type="number" value="90" placeholder="Rest (sec)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <button type="button" id="addMachineScanBtn" class="w-full py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-sm">+ Add Machine to Workout</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: AI BODY COMPOSITION SCANNER ================= -->
+    <div id="bodyScanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">AI Body Composition Scanner</h3>
+                    <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">InBody / Scale</span>
+                </div>
+                <button type="button" id="closeBodyScanBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <video id="bodyVideo" autoplay playsinline class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black"></video>
+            <img id="bodyPreviewImg" alt="Body scan preview" class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black" />
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="bodyOpenCamBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">Open Camera</button>
+                <button type="button" id="bodySnapBtn" class="hidden flex-1 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-semibold">Capture</button>
+                <label class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-purple-300 text-center cursor-pointer">
+                    Upload Scan
+                    <input id="bodyFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+            </div>
+            <p id="bodyScanStatus" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                <div class="col-span-2">
+                    <label class="block text-[11px] text-slate-400 mb-1">Scan Date</label>
+                    <input id="bodyScanDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Weight (<span class="unit-label">lb</span>)</label>
+                    <input id="bodyScanWeight" type="number" step="0.1" placeholder="e.g., 180" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Body Fat %</label>
+                    <input id="bodyScanBf" type="number" step="0.1" placeholder="e.g., 18.5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+            </div>
+            <button type="button" id="logBodyScanBtn" class="w-full py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-sm">+ Log Body Composition Scan</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: NEW PROFILE ================= -->
+    <div id="newProfileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-sm p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Create New Profile</h3>
+                <button type="button" id="closeNewProfileBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Add a separate profile for a workout partner or family member. All data syncs to the same Google Sheet.</p>
+            <input id="newProfileNameInput" type="text" placeholder="e.g., Alex" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+            <button type="button" id="createProfileConfirmBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Create &amp; Switch Profile</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: PLATE CALCULATOR ================= -->
+    <div id="plateCalcModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Barbell Plate Calculator</h3>
+                <button type="button" id="closePlateCalcBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Target Weight (<span class="unit-label">lb</span>)</label>
+                    <input id="plateTargetInput" type="number" step="2.5" value="185" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Bar Weight (<span class="unit-label">lb</span>)</label>
+                    <input id="plateBarInput" type="number" step="5" value="45" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+                </div>
+            </div>
+            <div id="plateCalcResult" class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 text-center space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-500/40 text-xs font-semibold text-white shadow-xl"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var STORAGE_KEY = 'irontrackAppState_v1';
+            var CLOUD_URL_KEY = 'irontrackCloudUrl_v1';
+            var CLOUD_LAST_SYNC_KEY = 'irontrackLastSync_v1';
+            var DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzoqSRqbJDdPUo_v7JW7DjREHz2mclA8-khW_iEw3f6DHGSB6wN1jNlor--P2xDhOGBQA/exec';
+
+            function todayISO() {
+                var d = new Date();
+                var m = String(d.getMonth() + 1).padStart(2, '0');
+                var day = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + m + '-' + day;
+            }
+
+            var MEAL_SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Post-Workout', 'Supplement'];
+
+            var CARB_BOOSTERS = [
+                { name: 'Banana (large)', pro: 1, carb: 31, fat: 0 },
+                { name: 'White Jasmine Rice (1 cup)', pro: 4, carb: 45, fat: 0 },
+                { name: 'Rice Cakes (2) + Honey', pro: 2, carb: 32, fat: 0 },
+                { name: 'Rolled Oats (1/2 cup)', pro: 5, carb: 27, fat: 3 },
+                { name: 'Orange Juice (8 oz)', pro: 2, carb: 26, fat: 0 }
+            ];
+
+            var MEAL_TEMPLATES = {
+                Breakfast: [
+                    { name: 'Egg Whites + Oatmeal & Berries', pro: 32, carb: 42, fat: 6, note: 'High protein, steady energy' },
+                    { name: 'Greek Yogurt Parfait + Granola', pro: 28, carb: 38, fat: 5, note: 'Quick no-cook option' },
+                    { name: '3 Eggs + Whole Wheat Toast & Avocado', pro: 24, carb: 28, fat: 18, note: 'Balanced healthy fats' },
+                    { name: 'Protein Pancakes + Turkey Bacon', pro: 36, carb: 40, fat: 8, note: 'Sweet & savory high-protein' },
+                    { name: 'Breakfast Burrito (Eggs, Turkey, Black Beans)', pro: 34, carb: 36, fat: 11, note: 'Hearty meal-prep option' }
+                ],
+                Lunch: [
+                    { name: 'Grilled Chicken & Jasmine Rice Bowl', pro: 42, carb: 52, fat: 6, note: 'Lean classic muscle builder' },
+                    { name: 'Turkey & Spinach Whole Wheat Wrap', pro: 36, carb: 34, fat: 9, note: 'Easy meal prep' },
+                    { name: 'Tuna Salad + Baked Sweet Potato', pro: 38, carb: 38, fat: 7, note: 'Light and filling' },
+                    { name: 'Lean Chicken Stir-Fry + Brown Rice', pro: 40, carb: 46, fat: 8, note: 'Veggie-packed & balanced' },
+                    { name: 'Shrimp & Quinoa Salad Bowl', pro: 35, carb: 40, fat: 9, note: 'Fresh, light & high protein' }
+                ],
+                Dinner: [
+                    { name: 'Lean Beef (93/7) + Rice & Broccoli', pro: 40, carb: 48, fat: 11, note: 'Iron & strength recovery' },
+                    { name: 'Salmon + Quinoa & Asparagus', pro: 38, carb: 36, fat: 16, note: 'Omega-3 recovery meal' },
+                    { name: 'Baked Chicken Breast + Roasted Potatoes', pro: 44, carb: 44, fat: 6, note: 'High volume, low fat' },
+                    { name: 'Turkey Meatballs + Whole Wheat Pasta', pro: 38, carb: 50, fat: 9, note: 'Comfort food macro-friendly' },
+                    { name: 'Grilled Cod + Sweet Potato & Green Beans', pro: 36, carb: 38, fat: 5, note: 'Ultra-lean evening option' }
+                ],
+                Snack: [
+                    { name: 'Cottage Cheese + Pineapple', pro: 22, carb: 20, fat: 4, note: 'Slow-digesting protein' },
+                    { name: 'Apple + 2 tbsp Peanut Butter', pro: 7, carb: 28, fat: 16, note: 'Simple whole-food snack' },
+                    { name: 'Beef Jerky + Rice Cakes', pro: 20, carb: 18, fat: 3, note: 'Lean on-the-go option' },
+                    { name: 'Hard-Boiled Eggs (2) + Baby Carrots', pro: 13, carb: 10, fat: 10, note: 'Low-carb savory snack' },
+                    { name: 'Protein Bar + Banana', pro: 21, carb: 42, fat: 7, note: 'Quick pre-lift energy' }
+                ],
+                'Post-Workout': [
+                    { name: 'Whey Isolate Shake + Banana', pro: 30, carb: 31, fat: 1, note: 'Fast recovery' },
+                    { name: 'Chicken Breast + White Rice', pro: 40, carb: 50, fat: 4, note: 'Optimal glycogen refill' },
+                    { name: 'Protein Oats (Whey + Rolled Oats)', pro: 34, carb: 35, fat: 4, note: 'Sustained post-lift fuel' },
+                    { name: 'Chocolate Milk (16 oz) + Whey Scoop', pro: 40, carb: 52, fat: 8, note: 'Easy liquid recovery' },
+                    { name: 'Egg White Scramble + Sourdough Toast', pro: 32, carb: 38, fat: 3, note: 'Light, fast-digesting meal' }
+                ]
+            };
+
+            var EXERCISE_LIBRARY = [
+                { name: 'Barbell Bench Press', group: 'Chest', sets: 4, reps: 8, rest: 120, weight: 135 },
+                { name: 'Incline Dumbbell Press', group: 'Chest', sets: 3, reps: 10, rest: 90, weight: 50 },
+                { name: 'Seated Chest Press Machine', group: 'Chest', sets: 3, reps: 10, rest: 90, weight: 110 },
+                { name: 'Cable Chest Fly', group: 'Chest', sets: 3, reps: 12, rest: 60, weight: 30 },
+                { name: 'Overhead Press', group: 'Shoulders', sets: 4, reps: 8, rest: 120, weight: 85 },
+                { name: 'Dumbbell Lateral Raise', group: 'Shoulders', sets: 3, reps: 15, rest: 60, weight: 15 },
+                { name: 'Tricep Rope Pushdown', group: 'Triceps', sets: 3, reps: 12, rest: 60, weight: 40 },
+                { name: 'Skull Crushers', group: 'Triceps', sets: 3, reps: 10, rest: 75, weight: 50 },
+                { name: 'Barbell Squat', group: 'Legs', sets: 4, reps: 6, rest: 180, weight: 185 },
+                { name: 'Leg Press Machine', group: 'Legs', sets: 4, reps: 10, rest: 120, weight: 270 },
+                { name: 'Romanian Deadlift', group: 'Legs', sets: 3, reps: 10, rest: 120, weight: 135 },
+                { name: 'Leg Curl Machine', group: 'Legs', sets: 3, reps: 12, rest: 75, weight: 90 },
+                { name: 'Barbell Row', group: 'Back', sets: 4, reps: 8, rest: 120, weight: 135 },
+                { name: 'Lat Pulldown', group: 'Back', sets: 3, reps: 10, rest: 90, weight: 110 },
+                { name: 'Seated Cable Row', group: 'Back', sets: 3, reps: 12, rest: 90, weight: 100 },
+                { name: 'Barbell Curl', group: 'Biceps', sets: 3, reps: 10, rest: 60, weight: 65 },
+                { name: 'Hammer Curl', group: 'Biceps', sets: 3, reps: 12, rest: 60, weight: 25 },
+                { name: 'Plank (sec)', group: 'Core', sets: 3, reps: 60, rest: 60, weight: 0 }
+            ];
+
+            var WORKOUT_SPLITS = [
+                {
+                    id: 'ppl',
+                    name: 'Push / Pull / Legs',
+                    tag: 'Hypertrophy',
+                    daysPerWeek: 6,
+                    desc: 'High frequency muscle growth split balanced for lean mass and strength.',
+                    week: [
+                        { day: 'Mon', label: 'Push A (Chest & Shoulders)', exercises: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Overhead Press', 'Tricep Rope Pushdown'] },
+                        { day: 'Tue', label: 'Pull A (Back & Biceps)', exercises: ['Barbell Row', 'Lat Pulldown', 'Seated Cable Row', 'Barbell Curl'] },
+                        { day: 'Wed', label: 'Legs A (Quad Focus)', exercises: ['Barbell Squat', 'Leg Press Machine', 'Leg Curl Machine', 'Plank (sec)'] },
+                        { day: 'Thu', label: 'Push B (Chest & Triceps)', exercises: ['Seated Chest Press Machine', 'Cable Chest Fly', 'Dumbbell Lateral Raise', 'Skull Crushers'] },
+                        { day: 'Fri', label: 'Pull B (Back Width)', exercises: ['Lat Pulldown', 'Seated Cable Row', 'Barbell Row', 'Hammer Curl'] },
+                        { day: 'Sat', label: 'Legs B (Posterior)', exercises: ['Romanian Deadlift', 'Leg Press Machine', 'Leg Curl Machine', 'Plank (sec)'] },
+                        { day: 'Sun', label: 'Rest & Recovery', exercises: [] }
+                    ]
+                },
+                {
+                    id: 'ul',
+                    name: 'Upper / Lower',
+                    tag: 'Fat Loss / Recomp',
+                    daysPerWeek: 4,
+                    desc: 'Efficient 4-day split ideal while cutting or balancing busy weeks.',
+                    week: [
+                        { day: 'Mon', label: 'Upper A', exercises: ['Barbell Bench Press', 'Barbell Row', 'Overhead Press', 'Lat Pulldown'] },
+                        { day: 'Tue', label: 'Lower A', exercises: ['Barbell Squat', 'Romanian Deadlift', 'Leg Curl Machine', 'Plank (sec)'] },
+                        { day: 'Wed', label: 'Rest', exercises: [] },
+                        { day: 'Thu', label: 'Upper B', exercises: ['Incline Dumbbell Press', 'Seated Cable Row', 'Dumbbell Lateral Raise', 'Barbell Curl'] },
+                        { day: 'Fri', label: 'Lower B', exercises: ['Leg Press Machine', 'Romanian Deadlift', 'Leg Curl Machine', 'Plank (sec)'] },
+                        { day: 'Sat', label: 'Active Recovery', exercises: [] },
+                        { day: 'Sun', label: 'Rest', exercises: [] }
+                    ]
+                },
+                {
+                    id: 'strength',
+                    name: 'Strength & PR Focus',
+                    tag: 'Strength / PR',
+                    daysPerWeek: 4,
+                    desc: 'Heavier compound progressions designed to safely push new PRs.',
+                    week: [
+                        { day: 'Mon', label: 'Heavy Bench Day', exercises: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Overhead Press', 'Skull Crushers'] },
+                        { day: 'Tue', label: 'Heavy Squat Day', exercises: ['Barbell Squat', 'Leg Press Machine', 'Romanian Deadlift', 'Plank (sec)'] },
+                        { day: 'Wed', label: 'Rest', exercises: [] },
+                        { day: 'Thu', label: 'Upper Strength', exercises: ['Overhead Press', 'Barbell Row', 'Lat Pulldown', 'Barbell Curl'] },
+                        { day: 'Fri', label: 'Posterior Power', exercises: ['Romanian Deadlift', 'Leg Press Machine', 'Seated Cable Row', 'Hammer Curl'] },
+                        { day: 'Sat', label: 'Rest', exercises: [] },
+                        { day: 'Sun', label: 'Rest', exercises: [] }
+                    ]
+                }
+            ];
+
+            var appState = {
+                unit: 'lb',
+                activeProfileId: 'main',
+                profiles: {
+                    main: {
+                        name: 'Main',
+                        weightKg: 81.6,
+                        goalWeightKg: 77.1,
+                        bodyFat: 18,
+                        calTarget: 2400,
+                        workouts: [],
+                        bodyScans: [],
+                        macrosByDate: {}
+                    }
+                }
+            };
+
+            var splitMode = 'auto';
+            var selectedSplitId = 'ppl';
+            var sessionFocus = 'hypertrophy';
+            var mealViewMode = 'grouped';
+            var mealFilterSlot = 'All';
+            var recMealSlot = 'Lunch';
+            var aiMealsBySlot = {};
+            var restSecondsLeft = 90;
+            var restInterval = null;
+            var volumeChart = null;
+            var weightChart = null;
+            var cloudSyncTimer = null;
+            var foodStream = null;
+            var machineStream = null;
+            var bodyStream = null;
+            var builderExercises = [
+                { name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }
+            ];
+
+            function on(id, evt, fn) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener(evt, fn);
+            }
+
+            function showToast(msg) {
+                var t = document.getElementById('toast');
+                if (!t) return;
+                t.textContent = msg;
+                t.classList.remove('hidden');
+                clearTimeout(t._timer);
+                t._timer = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+            }
+
+            function getActive() {
+                if (!appState.profiles || !appState.profiles[appState.activeProfileId]) {
+                    var ids = Object.keys(appState.profiles || {});
+                    if (!ids.length) {
+                        appState.profiles = { main: { name: 'Main', weightKg: 81.6, goalWeightKg: 77.1, bodyFat: 18, calTarget: 2400, workouts: [], bodyScans: [], macrosByDate: {} } };
+                        appState.activeProfileId = 'main';
+                    } else {
+                        appState.activeProfileId = ids[0];
+                    }
+                }
+                return appState.profiles[appState.activeProfileId];
+            }
+
+            function kgToDisp(kg) {
+                if (!Number.isFinite(kg)) return 0;
+                return appState.unit === 'lb' ? Math.round(kg * 2.20462 * 10) / 10 : Math.round(kg * 10) / 10;
+            }
+
+            function dispToKg(val) {
+                var n = Number(val) || 0;
+                return appState.unit === 'lb' ? n / 2.20462 : n;
+            }
+
+            function fmtWeight(kg) {
+                if (!kg) return '--';
+                return kgToDisp(kg) + ' ' + appState.unit;
+            }
+
+            function getLatestWeightKg() {
+                var p = getActive();
+                if (p.bodyScans && p.bodyScans.length) {
+                    var sorted = p.bodyScans.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+                    if (sorted[0].weightKg) return sorted[0].weightKg;
+                }
+                return p.weightKg || 0;
+            }
+
+            function calcAutoTdeeCalories(p) {
+                var wKg = getLatestWeightKg() || p.weightKg || 80;
+                var hCm = (Number(p.heightIn) || 70) * 2.54;
+                var age = Number(p.age) || 28;
+                var activity = Number(p.activity) || 1.55;
+                var bmr = (10 * wKg) + (6.25 * hCm) - (5 * age) + (p.sex === 'female' ? -161 : 5);
+                var tdee = Math.round(bmr * activity);
+                var gKg = Number(p.goalWeightKg) || wKg;
+                if (gKg < wKg - 1) return Math.max(1200, tdee - 400);
+                if (gKg > wKg + 1) return tdee + 250;
+                return tdee;
+            }
+
+            function getDailyMacroTargets() {
+                var p = getActive();
+                var cal = p.calMode === 'auto' ? calcAutoTdeeCalories(p) : (Number(p.calTarget) || 2400);
+                var wKg = getLatestWeightKg() || p.weightKg || 80;
+                var gKg = Number(p.goalWeightKg) || wKg;
+                var recPro = 30, recCarb = 40, recFat = 30;
+                if (gKg < wKg - 1) {
+                    recPro = 35; recCarb = 35; recFat = 30; // Cutting: higher protein
+                } else if (gKg > wKg + 1) {
+                    recPro = 25; recCarb = 50; recFat = 25; // Bulking: higher carbs
+                }
+                var proPct = p.macroMode === 'custom' && p.proPct ? p.proPct : recPro;
+                var carbPct = p.macroMode === 'custom' && p.carbPct ? p.carbPct : recCarb;
+                var fatPct = p.macroMode === 'custom' && p.fatPct ? p.fatPct : recFat;
+                var sum = (proPct + carbPct + fatPct) || 100;
+                var pro = Math.round((cal * (proPct / sum)) / 4);
+                var carb = Math.round((cal * (carbPct / sum)) / 4);
+                var fat = Math.round((cal * (fatPct / sum)) / 9);
+                return { cal: cal, pro: pro, carb: carb, fat: fat };
+            }
+
+            function loadLocal() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && parsed.profiles) appState = parsed;
+                    }
+                } catch (e) {}
+            }
+
+            function saveLocal() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                } catch (e) {}
+            }
+
+            function getCloudUrl() {
+                return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL || '';
+            }
+
+            function setCloudStatus(mode, text) {
+                var dot = document.getElementById('cloudStatusDot');
+                var label = document.getElementById('cloudStatusText');
+                if (dot) {
+                    dot.className = 'w-2 h-2 rounded-full ' + (
+                        mode === 'ok' ? 'bg-emerald-400' :
+                        mode === 'syncing' ? 'bg-cyan-400 animate-pulse' :
+                        mode === 'error' ? 'bg-rose-400' : 'bg-amber-400'
+                    );
+                }
+                if (label) label.textContent = text;
+                var lastEl = document.getElementById('cloudLastSynced');
+                if (mode === 'ok') {
+                    var stamp = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                    try { localStorage.setItem(CLOUD_LAST_SYNC_KEY, stamp); } catch (e) {}
+                    if (lastEl) lastEl.textContent = 'Last synced: ' + stamp;
+                } else if (lastEl && text === 'Unsaved...') {
+                    lastEl.textContent = 'Unsaved changes pending sync...';
+                }
+            }
+
+            function pullFromCloud() {
+                var url = getCloudUrl();
+                if (!url) {
+                    setCloudStatus('local', 'Connect Sheet');
+                    return;
+                }
+                setCloudStatus('syncing', 'Syncing...');
+                var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = setTimeout(function () {
+                    if (controller) controller.abort();
+                }, 10000);
+
+                fetch(url, { method: 'GET', signal: controller ? controller.signal : undefined })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        clearTimeout(timer);
+                        if (data && data.profiles) {
+                            appState = data;
+                            saveLocal();
+                            renderAll();
+                        }
+                        setCloudStatus('ok', 'Synced');
+                    })
+                    .catch(function () {
+                        clearTimeout(timer);
+                        setCloudStatus('error', 'Offline / Retry');
+                    });
+            }
+
+            function pushToCloud() {
+                var url = getCloudUrl();
+                if (!url) return;
+                setCloudStatus('syncing', 'Saving...');
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify(appState)
+                })
+                .then(function () { setCloudStatus('ok', 'Synced'); })
+                .catch(function () { setCloudStatus('error', 'Retry Sync'); });
+            }
+
+            function scheduleCloudSync() {
+                saveLocal();
+                setCloudStatus('local', 'Unsaved...');
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = setTimeout(pushToCloud, 1200);
+            }
+
+            function flushCloudSync() {
+                if (!cloudSyncTimer) return;
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = null;
+                var url = getCloudUrl();
+                if (!url) return;
+                saveLocal();
+                var payload = JSON.stringify(appState);
+                if (navigator.sendBeacon) {
+                    var sent = navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain' }));
+                    if (sent) {
+                        setCloudStatus('ok', 'Synced');
+                        return;
+                    }
+                }
+                pushToCloud();
+            }
+
+            function findLibraryExercise(name) {
+                var lower = (name || '').toLowerCase();
+                for (var i = 0; i < EXERCISE_LIBRARY.length; i++) {
+                    if (EXERCISE_LIBRARY[i].name.toLowerCase() === lower) return EXERCISE_LIBRARY[i];
+                }
+                return null;
+            }
+
+            function getSuggestedProgressiveWeight(exName, fallback) {
+                var p = getActive();
+                var workouts = (p.workouts || []).slice().sort(function (a, b) {
+                    return (b.date || '').localeCompare(a.date || '');
+                });
+                var lower = (exName || '').toLowerCase();
+                for (var i = 0; i < workouts.length; i++) {
+                    var exs = workouts[i].exercises || [];
+                    for (var j = 0; j < exs.length; j++) {
+                        if ((exs[j].name || '').toLowerCase() === lower && Number(exs[j].weight) > 0) {
+                            var base = Number(exs[j].weight);
+                            var bump = appState.unit === 'lb' ? (base >= 135 ? 5 : 2.5) : (base >= 60 ? 2.5 : 1.25);
+                            return Math.round((base + bump) * 2) / 2;
+                        }
+                    }
+                }
+                return fallback || 0;
+            }
+
+            function ensureSetRows(ex) {
+                var count = Math.max(1, Number(ex.sets) || 3);
+                if (!Array.isArray(ex.setRows)) ex.setRows = [];
+                while (ex.setRows.length < count) {
+                    ex.setRows.push({ weight: Number(ex.weight) || 0, reps: Number(ex.reps) || 10 });
+                }
+                ex.setRows = ex.setRows.slice(0, count);
+            }
+
+            function switchTab(name) {
+                document.querySelectorAll('main > section').forEach(function (s) {
+                    s.classList.toggle('hidden', s.id !== 'tab-' + name);
+                });
+                document.querySelectorAll('.tab-btn').forEach(function (b) {
+                    b.classList.toggle('active', b.getAttribute('data-tab') === name);
+                });
+                if (name === 'dashboard') renderDashboard();
+                if (name === 'log') { renderRecommendedSplits(); renderWeeklySplitPreview(); renderSessionFocusBar(); renderBuilder(); }
+                if (name === 'prs') renderPRs();
+                if (name === 'history') renderHistory();
+                if (name === 'body') renderBodyAndGoals();
+                if (name === 'macros') renderMacroTracker();
+            }
+
+            function renderDashboard() {
+                var p = getActive();
+                var workouts = p.workouts || [];
+                var wKg = getLatestWeightKg();
+                var gKg = p.goalWeightKg || 0;
+                var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                var meals = (p.macrosByDate && p.macrosByDate[date]) || [];
+                var cals = meals.reduce(function (acc, m) {
+                    return acc + (Number(m.pro) || 0) * 4 + (Number(m.carb) || 0) * 4 + (Number(m.fat) || 0) * 9;
+                }, 0);
+
+                document.getElementById('kpiWorkouts').textContent = workouts.length;
+                document.getElementById('kpiWeight').textContent = fmtWeight(wKg);
+                document.getElementById('kpiGoalWeight').textContent = fmtWeight(gKg);
+                document.getElementById('kpiCalories').textContent = Math.round(cals) + ' kcal';
+                document.getElementById('dashProfileName').textContent = p.name || 'Main';
+                document.getElementById('dashRemaining').textContent = (wKg && gKg) ? fmtWeight(Math.abs(wKg - gKg)) : '--';
+                document.getElementById('dashBodyFat').textContent = p.bodyFat ? p.bodyFat + '%' : '--';
+                document.getElementById('dashCalTarget').textContent = getDailyMacroTargets().cal + ' kcal';
+
+                var prNames = {};
+                workouts.forEach(function (w) {
+                    (w.exercises || []).forEach(function (e) { if (e.name) prNames[e.name.toLowerCase()] = true; });
+                });
+                document.getElementById('dashPrCount').textContent = Object.keys(prNames).length;
+
+                var dashMacrosEl = document.getElementById('dashMacroBars');
+                if (dashMacrosEl) {
+                    var t = getDailyMacroTargets();
+                    var sums = meals.reduce(function (acc, m) {
+                        var pr = Number(m.pro) || 0, cb = Number(m.carb) || 0, ft = Number(m.fat) || 0;
+                        acc.pro += pr; acc.carb += cb; acc.fat += ft; acc.cal += pr * 4 + cb * 4 + ft * 9;
+                        return acc;
+                    }, { cal: 0, pro: 0, carb: 0, fat: 0 });
+                    var rows = [
+                        { label: 'Calories', cur: Math.round(sums.cal), tgt: t.cal, unit: 'kcal', color: 'bg-cyan-400', text: 'text-cyan-300' },
+                        { label: 'Protein', cur: Math.round(sums.pro), tgt: t.pro, unit: 'g', color: 'bg-emerald-400', text: 'text-emerald-300' },
+                        { label: 'Carbs', cur: Math.round(sums.carb), tgt: t.carb, unit: 'g', color: 'bg-amber-400', text: 'text-amber-300' },
+                        { label: 'Fats', cur: Math.round(sums.fat), tgt: t.fat, unit: 'g', color: 'bg-rose-400', text: 'text-rose-300' }
+                    ];
+                    dashMacrosEl.innerHTML = rows.map(function (r) {
+                        var pct = r.tgt ? Math.round((r.cur / r.tgt) * 100) : 0;
+                        var barPct = Math.min(100, pct);
+                        var rem = Math.max(0, r.tgt - r.cur);
+                        var status = r.cur > r.tgt
+                            ? '<span class="text-rose-400 font-semibold">Over by ' + (r.cur - r.tgt) + ' ' + r.unit + '</span>'
+                            : '<span class="text-slate-400">' + rem + ' ' + r.unit + ' left</span>';
+                        return '<div class="space-y-1.5">' +
+                            '<div class="flex items-center justify-between text-xs">' +
+                                '<span class="font-semibold ' + r.text + '">' + r.label + '</span>' +
+                                '<div class="flex items-center gap-2">' +
+                                    '<span class="font-bold text-white">' + r.cur + ' / ' + r.tgt + ' ' + r.unit + '</span>' +
+                                    '<span class="text-[11px] text-slate-400">(' + pct + '%)</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">' +
+                                '<div class="h-full ' + r.color + ' transition-all duration-300" style="width:' + barPct + '%"></div>' +
+                            '</div>' +
+                            '<div class="text-right text-[11px]">' + status + '</div>' +
+                        '</div>';
+                    }).join('');
+                }
+
+                // Weekly Workout Streak & Watch Totals (Mon–Sun)
+                var weekStripEl = document.getElementById('dashWeekStrip');
+                if (weekStripEl) {
+                    var now = new Date();
+                    var dayOfWeek = now.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+                    var diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+                    var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+                    var dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                    var weekDates = [];
+                    var dateSet = {};
+                    var totalMin = 0;
+                    var totalBurned = 0;
+
+                    for (var i = 0; i < 7; i++) {
+                        var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+                        var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        weekDates.push({ label: dayNames[i], num: d.getDate(), iso: iso, isToday: iso === todayISO() });
+                        dateSet[iso] = false;
+                    }
+
+                    workouts.forEach(function (w) {
+                        if (w.date && Object.prototype.hasOwnProperty.call(dateSet, w.date)) {
+                            dateSet[w.date] = true;
+                            totalMin += Number(w.durationMin) || 0;
+                            totalBurned += Number(w.caloriesBurned) || 0;
+                        }
+                    });
+
+                    var daysDone = weekDates.filter(function (wd) { return dateSet[wd.iso]; }).length;
+                    var wdEl = document.getElementById('dashWeekDays');
+                    var wmEl = document.getElementById('dashWeekMin');
+                    var wcEl = document.getElementById('dashWeekCal');
+                    if (wdEl) wdEl.textContent = daysDone;
+                    if (wmEl) wmEl.textContent = Math.round(totalMin);
+                    if (wcEl) wcEl.textContent = Math.round(totalBurned);
+
+                    weekStripEl.innerHTML = weekDates.map(function (wd) {
+                        var done = dateSet[wd.iso];
+                        var cls = done
+                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                            : (wd.isToday ? 'bg-cyan-500/10 border-cyan-500/40 text-cyan-200' : 'bg-slate-950/60 border-slate-800 text-slate-400');
+                        return '<div class="rounded-xl border p-2 text-center transition ' + cls + '">' +
+                            '<p class="text-[10px] font-bold uppercase">' + wd.label + '</p>' +
+                            '<p class="text-sm font-extrabold mt-0.5">' + (done ? '✓' : wd.num) + '</p>' +
+                        '</div>';
+                    }).join('');
+                }
+            }
+
+            function renderRecommendedMeals(t, sums) {
+                var chipsEl = document.getElementById('recMealSlotChips');
+                var listEl = document.getElementById('recommendedMealsList');
+                var subEl = document.getElementById('recMealsSubtitle');
+                if (!chipsEl || !listEl) return;
+
+                var remPro = Math.max(0, Math.round(t.pro - sums.pro));
+                var remCarb = Math.max(0, Math.round(t.carb - sums.carb));
+                var remFat = Math.max(0, Math.round(t.fat - sums.fat));
+                var remCal = Math.max(0, Math.round(t.cal - sums.cal));
+                if (subEl) {
+                    subEl.textContent = 'Remaining today: ' + remCal + ' kcal (' + remPro + 'P / ' + remCarb + 'C / ' + remFat + 'F)';
+                }
+
+                var slots = Object.keys(MEAL_TEMPLATES);
+                chipsEl.innerHTML = slots.map(function (slot) {
+                    var active = slot === recMealSlot;
+                    return '<button type="button" data-rec-slot="' + slot + '" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ' + (active ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-900 text-slate-400 border-slate-800') + '">' + slot + '</button>';
+                }).join('');
+
+                var templates = (aiMealsBySlot[recMealSlot] && aiMealsBySlot[recMealSlot].length)
+                    ? aiMealsBySlot[recMealSlot]
+                    : (MEAL_TEMPLATES[recMealSlot] || []);
+                var ranked = templates.map(function (m, origIdx) {
+                    var cal = Math.round(m.pro * 4 + m.carb * 4 + m.fat * 9);
+                    var over = [];
+                    if (remCal > 0 && cal > remCal) over.push('Cal');
+                    if (remPro > 0 && m.pro > remPro) over.push('Pro');
+                    if (remCarb > 0 && m.carb > remCarb) over.push('Carb');
+                    if (remFat > 0 && m.fat > remFat) over.push('Fat');
+
+                    // Lower score = better match for remaining macros
+                    var score =
+                        (remCal > 0 ? Math.abs(remCal - cal) * 0.2 : cal) +
+                        Math.abs(remPro - m.pro) * 3 +
+                        Math.abs(remCarb - m.carb) * 2 +
+                        Math.abs(remFat - m.fat) * 4 +
+                        over.length * 120;
+
+                    return { m: m, origIdx: origIdx, cal: cal, over: over, score: score };
+                }).sort(function (a, b) {
+                    return a.score - b.score;
+                });
+
+                listEl.innerHTML = ranked.map(function (item, rankIdx) {
+                    var m = item.m;
+                    var badge = item.over.length === 0
+                        ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">' + (rankIdx === 0 ? 'Best Fit' : 'Fits Macros') + '</span>'
+                        : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Over: ' + item.over.join(', ') + '</span>';
+
+                    return '<div class="p-3 rounded-xl bg-slate-950/70 border ' + (rankIdx === 0 && item.over.length === 0 ? 'border-emerald-500/50' : 'border-slate-800') + ' flex flex-col justify-between gap-2">' +
+                        '<div class="space-y-1">' +
+                            '<div class="flex items-start justify-between gap-2">' +
+                                '<p class="text-xs font-bold text-white leading-snug">' + m.name + '</p>' +
+                                badge +
+                            '</div>' +
+                            '<p class="text-[11px] text-slate-400">' + m.note + '</p>' +
+                            '<p class="text-[11px] text-cyan-300 font-semibold">' + item.cal + ' kcal · ' + m.pro + 'P / ' + m.carb + 'C / ' + m.fat + 'F</p>' +
+                        '</div>' +
+                        '<button type="button" data-add-rec-meal="' + item.origIdx + '" class="w-full py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold">+ Log as ' + recMealSlot + '</button>' +
+                    '</div>';
+                }).join('');
+            }
+
+            async function generateAiMealIdeas() {
+                var btn = document.getElementById('genAiMealsBtn');
+                var status = document.getElementById('aiMealsStatus');
+                var dateInput = document.getElementById('macroDateInput');
+                var date = (dateInput && dateInput.value) || todayISO();
+                var p = getActive();
+                var meals = (p.macrosByDate && p.macrosByDate[date]) || [];
+                var t = getDailyMacroTargets();
+                var sums = meals.reduce(function (acc, m) {
+                    var pr = Number(m.pro) || 0, cb = Number(m.carb) || 0, ft = Number(m.fat) || 0;
+                    acc.pro += pr; acc.carb += cb; acc.fat += ft; acc.cal += pr * 4 + cb * 4 + ft * 9;
+                    return acc;
+                }, { cal: 0, pro: 0, carb: 0, fat: 0 });
+
+                var remCal = Math.max(0, Math.round(t.cal - sums.cal));
+                var remPro = Math.max(0, Math.round(t.pro - sums.pro));
+                var remCarb = Math.max(0, Math.round(t.carb - sums.carb));
+                var remFat = Math.max(0, Math.round(t.fat - sums.fat));
+
+                if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
+                if (status) { status.classList.remove('hidden'); status.textContent = 'Creating 5 ' + recMealSlot + ' ideas tailored to your remaining macros...'; }
+
+                try {
+                    var apiKey = "";
+                    var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
+                    var prompt = 'Suggest 5 realistic, easy-to-make ' + recMealSlot + ' meal ideas that fit within or close to these remaining daily macros: ' +
+                        remCal + ' kcal, ' + remPro + 'g protein, ' + remCarb + 'g carbs, ' + remFat + 'g fat. Keep meal names concise and include a short 4-7 word note.';
+                    var payload = {
+                        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        name: { type: 'STRING' },
+                                        pro: { type: 'NUMBER' },
+                                        carb: { type: 'NUMBER' },
+                                        fat: { type: 'NUMBER' },
+                                        note: { type: 'STRING' }
+                                    },
+                                    required: ['name', 'pro', 'carb', 'fat', 'note']
+                                }
+                            }
+                        }
+                    };
+                    var res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error('Request failed');
+                    var json = await res.json();
+                    var text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+                    var parsed = JSON.parse(text || '[]');
+                    if (Array.isArray(parsed) && parsed.length) {
+                        aiMealsBySlot[recMealSlot] = parsed.slice(0, 5).map(function (m) {
+                            return {
+                                name: m.name || 'Meal Idea',
+                                pro: Math.max(0, Math.round(Number(m.pro) || 0)),
+                                carb: Math.max(0, Math.round(Number(m.carb) || 0)),
+                                fat: Math.max(0, Math.round(Number(m.fat) || 0)),
+                                note: m.note || 'AI tailored suggestion'
+                            };
+                        });
+                        if (status) status.textContent = 'Showing 5 fresh AI ideas for ' + recMealSlot + '.';
+                        renderMacroTracker();
+                        showToast('Generated 5 AI ' + recMealSlot + ' ideas!');
+                    } else {
+                        throw new Error('Empty response');
+                    }
+                } catch (err) {
+                    if (status) status.textContent = 'Could not generate AI ideas right now. Showing preset meals.';
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Generate AI Ideas'; }
+                }
+            }
+
+            function renderRecommendedSplits() {
+                var container = document.getElementById('recommendedSplitsList');
+                if (!container) return;
+                container.innerHTML = WORKOUT_SPLITS.map(function (s) {
+                    var active = s.id === selectedSplitId;
+                    return '<button type="button" data-select-split="' + s.id + '" class="text-left p-3 rounded-xl border transition ' +
+                        (active ? 'bg-cyan-500/15 border-cyan-500/50 text-white' : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700') + '">' +
+                        '<div class="flex items-center justify-between gap-2 mb-1">' +
+                            '<span class="text-xs font-bold text-white">' + s.name + '</span>' +
+                            '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">' + s.daysPerWeek + 'd/wk</span>' +
+                        '</div>' +
+                        '<p class="text-[11px] text-slate-400 leading-snug">' + s.desc + '</p>' +
+                    '</button>';
+                }).join('');
+            }
+
+            function renderWeeklySplitPreview() {
+                var el = document.getElementById('weeklySplitPreview');
+                if (!el) return;
+                var split = WORKOUT_SPLITS.find(function (s) { return s.id === selectedSplitId; });
+                if (!split) { el.classList.add('hidden'); return; }
+                el.classList.remove('hidden');
+                el.innerHTML = '<p class="text-[11px] font-semibold text-slate-400">Weekly Schedule — tap a day to load into builder:</p>' +
+                    '<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">' +
+                    split.week.map(function (d, idx) {
+                        var isRest = !d.exercises || !d.exercises.length;
+                        return '<button type="button" ' + (isRest ? 'disabled' : 'data-load-day="' + idx + '"') +
+                            ' class="p-2 rounded-xl border text-left transition ' +
+                            (isRest ? 'bg-slate-950/40 border-slate-800/70 text-slate-500 cursor-default' : 'bg-slate-900/80 border-slate-700 hover:border-cyan-500/50 text-white') + '">' +
+                            '<p class="text-[10px] font-bold uppercase text-cyan-300">' + d.day + '</p>' +
+                            '<p class="text-[11px] font-semibold truncate">' + d.label + '</p>' +
+                        '</button>';
+                    }).join('') +
+                    '</div>';
+            }
+
+            function renderSessionFocusBar() {
+                var el = document.getElementById('sessionFocusBar');
+                if (!el) return;
+                el.classList.remove('hidden');
+                var modes = [
+                    { id: 'hypertrophy', label: 'Hypertrophy (10r · 90s)' },
+                    { id: 'strength', label: 'Strength (5r · 180s)' },
+                    { id: 'fatloss', label: 'Fat Loss (14r · 60s)' },
+                    { id: 'endurance', label: 'Endurance (16r · 45s)' }
+                ];
+                el.innerHTML = '<span class="text-[11px] font-semibold text-slate-400 mr-1">Session Focus:</span>' +
+                    modes.map(function (m) {
+                        var active = m.id === sessionFocus;
+                        return '<button type="button" data-session-focus="' + m.id + '" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ' +
+                            (active ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white') + '">' +
+                            m.label + '</button>';
+                    }).join('');
+            }
+
+            function renderBuilder() {
+                var el = document.getElementById('exerciseBuilder');
+                if (!el) return;
+                el.innerHTML = builderExercises.map(function (ex, idx) {
+                    ensureSetRows(ex);
+                    var lib = findLibraryExercise(ex.name);
+                    var group = lib ? lib.group : 'All';
+                    var swapOptions = EXERCISE_LIBRARY.filter(function (item) {
+                        return group === 'All' || item.group === group;
+                    });
+                    var swapHtml = '<option value="">Swap (' + group + '):</option>' +
+                        swapOptions.map(function (opt) {
+                            return '<option value="' + opt.name.replace(/"/g, '&quot;') + '">' + opt.name + '</option>';
+                        }).join('');
+
+                    var stepBump = appState.unit === 'lb' ? 5 : 2.5;
+                    var setRowsHtml = ex.setRows.map(function (sr, sIdx) {
+                        var nextHint = sIdx < ex.setRows.length - 1
+                            ? 'Next set: try ' + (Number(sr.weight) + stepBump) + ' ' + appState.unit
+                            : 'Next session: try ' + (Number(sr.weight) + stepBump) + ' ' + appState.unit;
+                        return '<div class="grid grid-cols-12 items-center gap-2 text-[11px]">' +
+                            '<span class="col-span-2 text-slate-400 font-semibold">Set ' + (sIdx + 1) + '</span>' +
+                            '<input type="number" step="0.5" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="weight" value="' + sr.weight + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
+                            '<input type="number" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="reps" value="' + sr.reps + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
+                            '<span class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
+                        '</div>';
+                    }).join('');
+
+                    return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                            '<input type="text" data-ex-idx="' + idx + '" data-field="name" value="' + (ex.name || '').replace(/"/g, '&quot;') + '" placeholder="Exercise name" class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-cyan-400" />' +
+                            '<select data-swap-idx="' + idx + '" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-cyan-300 outline-none">' + swapHtml + '</select>' +
+                            '<button type="button" data-remove-ex="' + idx + '" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Remove</button>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-4 gap-2 text-[11px]">' +
+                            '<div><label class="block text-slate-500 mb-0.5">Weight (' + appState.unit + ')</label><input type="number" step="0.5" data-ex-idx="' + idx + '" data-field="weight" value="' + (ex.weight || 0) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
+                            '<div><label class="block text-slate-500 mb-0.5">Reps</label><input type="number" data-ex-idx="' + idx + '" data-field="reps" value="' + (ex.reps || 10) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
+                            '<div><label class="block text-slate-500 mb-0.5">Sets</label><input type="number" data-ex-idx="' + idx + '" data-field="sets" value="' + (ex.sets || 3) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
+                            '<div><label class="block text-slate-500 mb-0.5">Rest (s)</label><input type="number" data-ex-idx="' + idx + '" data-field="rest" value="' + (ex.rest || 90) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
+                        '</div>' +
+                        '<div class="pt-2 border-t border-slate-800/80 space-y-1.5">' + setRowsHtml + '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            function renderPRs() {
+                var el = document.getElementById('prsList');
+                if (!el) return;
+                var p = getActive();
+                var map = {};
+                (p.workouts || []).forEach(function (w) {
+                    (w.exercises || []).forEach(function (e) {
+                        var name = (e.name || '').trim();
+                        if (!name) return;
+                        var key = name.toLowerCase();
+                        var wt = Number(e.weight) || 0;
+                        var reps = Number(e.reps) || 1;
+                        var e1rm = Math.round(wt * (1 + reps / 30));
+                        if (!map[key] || e1rm > map[key].e1rm) {
+                            map[key] = { name: name, maxWeight: wt, reps: reps, e1rm: e1rm, date: w.date || '' };
+                        }
+                    });
+                });
+                var list = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.e1rm - a.e1rm; });
+                if (!list.length) {
+                    el.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Log a workout to start tracking Personal Records.</p>';
+                    return;
+                }
+                el.innerHTML = list.map(function (pr) {
+                    return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">' +
+                        '<p class="text-xs font-bold text-white truncate">' + pr.name + '</p>' +
+                        '<p class="text-lg font-extrabold text-amber-300">' + pr.e1rm + ' ' + appState.unit + ' <span class="text-[10px] font-normal text-slate-400">est. 1RM</span></p>' +
+                        '<p class="text-[11px] text-slate-400">Best: ' + pr.maxWeight + ' ' + appState.unit + ' × ' + pr.reps + ' (' + pr.date + ')</p>' +
+                    '</div>';
+                }).join('');
+            }
+
+            function renderHistory() {
+                var el = document.getElementById('historyList');
+                if (!el) return;
+                var p = getActive();
+                var list = (p.workouts || []).slice().sort(function (a, b) {
+                    return (b.date || '').localeCompare(a.date || '');
+                });
+                if (!list.length) {
+                    el.innerHTML = '<p class="text-xs text-slate-400">No workouts logged yet.</p>';
+                    return;
+                }
+                el.innerHTML = list.map(function (w) {
+                    var exCount = (w.exercises || []).length;
+                    var exText = (w.exercises || []).map(function (e) {
+                        return e.name + ' (' + (e.sets || 1) + '×' + (e.reps || 1) + ' @ ' + (e.weight || 0) + ' ' + appState.unit + ')';
+                    }).join(' · ');
+                    var watchBadges = '';
+                    if (w.durationMin) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">' + w.durationMin + ' min</span>';
+                    if (w.caloriesBurned) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">' + w.caloriesBurned + ' kcal</span>';
+                    return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-start justify-between gap-2">' +
+                        '<div class="space-y-1 min-w-0 flex-1">' +
+                            '<div class="flex flex-wrap items-center gap-2">' +
+                                '<p class="text-xs font-bold text-white">' + (w.name || 'Workout') + '</p>' +
+                                '<span class="text-[10px] text-slate-400">' + (w.date || '') + '</span>' +
+                                '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">' + exCount + ' ex</span>' +
+                                watchBadges +
+                            '</div>' +
+                            '<p class="text-[11px] text-slate-400">' + exText + '</p>' +
+                        '</div>' +
+                        '<button type="button" data-del-workout="' + w.id + '" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Delete</button>' +
+                    '</div>';
+                }).join('');
+            }
+
+            function renderBodyAndGoals() {
+                var p = getActive();
+                var sel = document.getElementById('profileSelect');
+                if (sel) {
+                    sel.innerHTML = Object.keys(appState.profiles || {}).map(function (id) {
+                        var prof = appState.profiles[id];
+                        return '<option value="' + id + '"' + (id === appState.activeProfileId ? ' selected' : '') + '>' + (prof.name || id) + '</option>';
+                    }).join('');
+                }
+                var setVal = function (id, val) { var el = document.getElementById(id); if (el) el.value = val; };
+                setVal('profName', p.name || 'Main');
+                setVal('profWeight', kgToDisp(getLatestWeightKg() || p.weightKg || 0));
+                setVal('profGoalWeight', kgToDisp(p.goalWeightKg || 0));
+                setVal('profHeight', p.heightIn || '');
+                setVal('profAge', p.age || '');
+                setVal('profActivity', p.activity || '1.55');
+                setVal('profBodyFat', p.bodyFat || '');
+                var autoCal = calcAutoTdeeCalories(p);
+                var calInput = document.getElementById('profCalTarget');
+                if (calInput) {
+                    calInput.value = p.calMode === 'auto' ? autoCal : (p.calTarget || 2400);
+                    calInput.disabled = p.calMode === 'auto';
+                }
+                var isAuto = p.calMode === 'auto';
+                var autoBtn = document.getElementById('calModeAutoBtn');
+                var manBtn = document.getElementById('calModeManualBtn');
+                if (autoBtn && manBtn) {
+                    autoBtn.className = 'flex-1 py-1 rounded-lg text-[10px] font-semibold border ' + (isAuto ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300' : 'border-slate-700 bg-slate-900 text-slate-300');
+                    manBtn.className = 'flex-1 py-1 rounded-lg text-[10px] font-semibold border ' + (!isAuto ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300' : 'border-slate-700 bg-slate-900 text-slate-300');
+                }
+                var mBtn = document.getElementById('sexMaleBtn');
+                var fBtn = document.getElementById('sexFemaleBtn');
+                if (mBtn && fBtn) {
+                    var isF = p.sex === 'female';
+                    mBtn.className = 'py-2 rounded-xl text-xs font-semibold border ' + (!isF ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300' : 'border-slate-700 bg-slate-950 text-slate-300');
+                    fBtn.className = 'py-2 rounded-xl text-xs font-semibold border ' + (isF ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300' : 'border-slate-700 bg-slate-950 text-slate-300');
+                }
+                var isCustom = p.macroMode === 'custom';
+                var recM = document.getElementById('macroModeRecBtn');
+                var cusM = document.getElementById('macroModeCustomBtn');
+                var sliders = document.getElementById('customMacroSliders');
+                if (recM && cusM && sliders) {
+                    recM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold border ' + (!isCustom ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-300 border-slate-700');
+                    cusM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold border ' + (isCustom ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-300 border-slate-700');
+                    sliders.classList.toggle('hidden', !isCustom);
+                }
+
+                // Body scan table (latest 7 visible, all kept in cloud)
+                var tbody = document.getElementById('bodyScanTableBody');
+                if (tbody) {
+                    var scans = (p.bodyScans || []).slice().sort(function (a, b) {
+                        return (b.date || '').localeCompare(a.date || '');
+                    });
+                    var visible = scans.slice(0, 7);
+                    var rowsHtml = visible.map(function (s) {
+                        return '<tr>' +
+                            '<td class="py-2 pr-3 text-slate-300">' + (s.date || '') + '</td>' +
+                            '<td class="py-2 pr-3 font-semibold text-white">' + fmtWeight(s.weightKg) + '</td>' +
+                            '<td class="py-2 pr-3 text-cyan-300">' + (s.bf ? s.bf + '%' : '--') + '</td>' +
+                            '<td class="py-2 text-right"><button type="button" data-del-scan="' + s.id + '" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Delete</button></td>' +
+                        '</tr>';
+                    }).join('');
+                    if (scans.length > 7) {
+                        rowsHtml += '<tr><td colspan="4" class="py-2 text-[11px] text-slate-500 text-center">Showing latest 7 of ' + scans.length + ' total scans saved in cloud.</td></tr>';
+                    }
+                    tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="py-3 text-slate-400 text-center">No check-ins or scans logged yet.</td></tr>';
+                }
+
+                // Weight Chart
+                var canvas = document.getElementById('weightChart');
+                if (canvas && typeof Chart !== 'undefined') {
+                    var sorted = (p.bodyScans || []).slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+                    var labels = sorted.map(function (s) { return s.date; });
+                    var data = sorted.map(function (s) { return kgToDisp(s.weightKg); });
+                    var chartLabels = labels.length ? labels : ['No Data'];
+                    var chartData = data.length ? data : [kgToDisp(getLatestWeightKg() || p.weightKg || 0)];
+                    var datasets = [{
+                        label: 'Weight (' + appState.unit + ')',
+                        data: chartData,
+                        borderColor: '#22d3ee',
+                        backgroundColor: 'rgba(34, 211, 238, 0.12)',
+                        tension: 0.3,
+                        fill: true
+                    }];
+                    if (p.goalWeightKg) {
+                        var goalVal = kgToDisp(p.goalWeightKg);
+                        datasets.push({
+                            label: 'Goal (' + goalVal + ' ' + appState.unit + ')',
+                            data: chartLabels.map(function () { return goalVal; }),
+                            borderColor: '#34d399',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: false
+                        });
+                    }
+                    if (weightChart) weightChart.destroy();
+                    weightChart = new Chart(canvas.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: chartLabels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: Boolean(p.goalWeightKg), labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } } } },
+                            scales: {
+                                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.4)' } },
+                                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.4)' } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            function renderMacroTracker() {
+                var dateInput = document.getElementById('macroDateInput');
+                var date = (dateInput && dateInput.value) || todayISO();
+                var p = getActive();
+                var meals = (p.macrosByDate && p.macrosByDate[date]) || [];
+                var t = getDailyMacroTargets();
+                var sums = meals.reduce(function (acc, m) {
+                    var pr = Number(m.pro) || 0, cb = Number(m.carb) || 0, ft = Number(m.fat) || 0;
+                    acc.pro += pr; acc.carb += cb; acc.fat += ft; acc.cal += pr * 4 + cb * 4 + ft * 9;
+                    return acc;
+                }, { cal: 0, pro: 0, carb: 0, fat: 0 });
+
+                var grid = document.getElementById('macroSummaryGrid');
+                if (grid) {
+                    var cards = [
+                        { label: 'Calories', cur: Math.round(sums.cal), tgt: t.cal, unit: 'kcal', color: 'bg-cyan-400' },
+                        { label: 'Protein', cur: Math.round(sums.pro), tgt: t.pro, unit: 'g', color: 'bg-emerald-400' },
+                        { label: 'Carbs', cur: Math.round(sums.carb), tgt: t.carb, unit: 'g', color: 'bg-amber-400' },
+                        { label: 'Fats', cur: Math.round(sums.fat), tgt: t.fat, unit: 'g', color: 'bg-rose-400' }
+                    ];
+                    grid.innerHTML = cards.map(function (c) {
+                        var pct = Math.min(100, c.tgt ? Math.round((c.cur / c.tgt) * 100) : 0);
+                        return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">' +
+                            '<div class="flex justify-between text-[11px]"><span class="text-slate-400">' + c.label + '</span><span class="font-bold text-white">' + c.cur + ' / ' + c.tgt + ' ' + c.unit + '</span></div>' +
+                            '<div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ' + c.color + '" style="width:' + pct + '%"></div></div>' +
+                        '</div>';
+                    }).join('');
+                }
+
+                // Coaching banner & carb boosters
+                var banner = document.getElementById('macroCoachingBanner');
+                var boostersRow = document.getElementById('carbBoostersRow');
+                var boostersList = document.getElementById('carbBoostersList');
+                if (banner && boostersRow && boostersList) {
+                    var carbRem = Math.round(t.carb - sums.carb);
+                    if (carbRem >= 30 && sums.fat >= t.fat * 0.75) {
+                        banner.className = 'rounded-xl p-3 border text-xs bg-amber-500/10 border-amber-500/30 text-amber-200';
+                        banner.textContent = 'You still need ~' + carbRem + 'g carbs while keeping fats low. Try a quick low-fat carb booster below.';
+                        banner.classList.remove('hidden');
+                        boostersRow.classList.remove('hidden');
+                        boostersList.innerHTML = CARB_BOOSTERS.map(function (b, idx) {
+                            return '<button type="button" data-booster-idx="' + idx + '" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-semibold text-amber-200">' + b.name + ' (+' + b.carb + 'C)</button>';
+                        }).join('');
+                    } else {
+                        banner.classList.add('hidden');
+                        boostersRow.classList.add('hidden');
+                    }
+                }
+
+                renderRecommendedMeals(t, sums);
+
+                // Saved Favorite Meals
+                var favEl = document.getElementById('favoriteMealsList');
+                if (favEl) {
+                    var favs = p.favoriteMeals || [];
+                    if (!favs.length) {
+                        favEl.innerHTML = '<p class="text-[11px] text-slate-400">No favorites saved yet. Tap <span class="text-amber-300 font-semibold">★ Save</span> on any logged meal below.</p>';
+                    } else {
+                        favEl.innerHTML = favs.map(function (f) {
+                            var fc = Math.round((Number(f.pro) || 0) * 4 + (Number(f.carb) || 0) * 4 + (Number(f.fat) || 0) * 9);
+                            return '<div class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[11px]">' +
+                                '<button type="button" data-log-fav="' + f.id + '" class="font-semibold text-amber-200 hover:text-white transition">+ ' + f.name + ' <span class="text-amber-300/80">(' + fc + ' kcal)</span></button>' +
+                                '<button type="button" data-del-fav="' + f.id + '" class="text-slate-400 hover:text-rose-400 font-bold pl-1" title="Remove favorite">✕</button>' +
+                            '</div>';
+                        }).join('');
+                    }
+                }
+
+                // Filter chips
+                var chips = document.getElementById('mealFilterChips');
+                if (chips) {
+                    chips.innerHTML = ['All'].concat(MEAL_SLOTS).map(function (s) {
+                        var active = s === mealFilterSlot;
+                        return '<button type="button" data-filter-slot="' + s + '" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ' +
+                            (active ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-900 text-slate-400 border-slate-800') + '">' + s + '</button>';
+                    }).join('');
+                }
+
+                // Logged meals
+                var listEl = document.getElementById('loggedMealsList');
+                if (listEl) {
+                    var filtered = mealFilterSlot === 'All' ? meals : meals.filter(function (m) { return m.slot === mealFilterSlot; });
+                    if (!filtered.length) {
+                        listEl.innerHTML = '<p class="text-xs text-slate-400">No meals logged for this date.</p>';
+                        return;
+                    }
+                    var renderRow = function (m) {
+                        var cals = Math.round((Number(m.pro) || 0) * 4 + (Number(m.carb) || 0) * 4 + (Number(m.fat) || 0) * 9);
+                        var opts = MEAL_SLOTS.map(function (s) { return '<option value="' + s + '"' + (s === m.slot ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+                        return '<div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">' +
+                            '<div class="min-w-0 flex-1"><p class="font-semibold text-white truncate">' + m.name + '</p><p class="text-[11px] text-slate-400">' + cals + ' kcal · ' + (m.pro || 0) + 'P / ' + (m.carb || 0) + 'C / ' + (m.fat || 0) + 'F</p></div>' +
+                            '<select data-move-meal="' + m.id + '" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">' + opts + '</select>' +
+                            '<button type="button" data-fav-meal="' + m.id + '" class="text-amber-300 hover:text-amber-200 text-[11px] font-semibold px-1.5">★ Save</button>' +
+                            '<button type="button" data-del-meal="' + m.id + '" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold px-2">Delete</button>' +
+                        '</div>';
+                    };
+                    if (mealViewMode === 'flat') {
+                        listEl.innerHTML = filtered.map(renderRow).join('');
+                    } else {
+                        listEl.innerHTML = MEAL_SLOTS.map(function (slot) {
+                            var items = filtered.filter(function (m) { return m.slot === slot; });
+                            if (!items.length) return '';
+                            return '<div class="space-y-1.5"><p class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">' + slot + '</p>' + items.map(renderRow).join('') + '</div>';
+                        }).join('');
+                    }
+                }
+            }
+
+            function renderAll() {
+                document.querySelectorAll('.unit-label').forEach(function (el) { el.textContent = appState.unit; });
+                var ub = document.getElementById('unitToggleBtn');
+                if (ub) ub.textContent = appState.unit;
+                renderDashboard();
+                renderRecommendedSplits();
+                renderWeeklySplitPreview();
+                renderSessionFocusBar();
+                renderBuilder();
+                renderPRs();
+                renderHistory();
+                renderBodyAndGoals();
+                renderMacroTracker();
+            }
+
+            function updateRestDisplay() {
+                var m = String(Math.floor(restSecondsLeft / 60)).padStart(2, '0');
+                var s = String(restSecondsLeft % 60).padStart(2, '0');
+                var el = document.getElementById('restTimerDisplay');
+                if (el) el.textContent = m + ':' + s;
+            }
+
+            function stopFoodCamera() {
+                if (foodStream) { foodStream.getTracks().forEach(function (t) { t.stop(); }); foodStream = null; }
+                var v = document.getElementById('foodVideo'); if (v) v.classList.add('hidden');
+                var s = document.getElementById('foodSnapBtn'); if (s) s.classList.add('hidden');
+            }
+
+            function stopMachineCamera() {
+                if (machineStream) { machineStream.getTracks().forEach(function (t) { t.stop(); }); machineStream = null; }
+                var v = document.getElementById('machineVideo'); if (v) v.classList.add('hidden');
+                var s = document.getElementById('machineSnapBtn'); if (s) s.classList.add('hidden');
+            }
+
+            function stopBodyCamera() {
+                if (bodyStream) { bodyStream.getTracks().forEach(function (t) { t.stop(); }); bodyStream = null; }
+                var v = document.getElementById('bodyVideo'); if (v) v.classList.add('hidden');
+                var s = document.getElementById('bodySnapBtn'); if (s) s.classList.add('hidden');
+            }
+
+            // Gemini Vision helper for auto-extracting data from scanner images
+            async function callGeminiVision(dataUrl, promptText, schema) {
+                var apiKey = "";
+                var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
+                var match = (dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+                if (!match) throw new Error('Invalid image data');
+                var payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: promptText },
+                            { inlineData: { mimeType: match[1], data: match[2] } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: schema
+                    }
+                };
+                var res = await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('AI request failed');
+                var json = await res.json();
+                var text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+                if (!text) throw new Error('No data extracted');
+                return JSON.parse(text);
+            }
+
+            async function autoAnalyzeFood(dataUrl) {
+                var status = document.getElementById('foodScanStatus');
+                status.textContent = 'Analyzing photo with AI...';
+                try {
+                    var parsed = await callGeminiVision(
+                        dataUrl,
+                        'Extract the food or supplement item name and estimated macros (protein, carbs, fats in grams) from this image.',
+                        {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING" },
+                                pro: { type: "NUMBER" },
+                                carb: { type: "NUMBER" },
+                                fat: { type: "NUMBER" }
+                            },
+                            required: ["name", "pro", "carb", "fat"]
+                        }
+                    );
+                    document.getElementById('foodScanName').value = parsed.name || 'Scanned Food';
+                    document.getElementById('foodScanPro').value = Math.round(Number(parsed.pro) || 0);
+                    document.getElementById('foodScanCarb').value = Math.round(Number(parsed.carb) || 0);
+                    document.getElementById('foodScanFat').value = Math.round(Number(parsed.fat) || 0);
+                    status.textContent = 'Extracted & auto-logged: ' + (parsed.name || 'Scanned Food');
+                    document.getElementById('logFoodScanBtn').click();
+                } catch (err) {
+                    status.textContent = 'Could not auto-read photo. Confirm fields below and tap Log.';
+                }
+            }
+
+            async function autoAnalyzeMachine(dataUrl) {
+                var status = document.getElementById('machineScanStatus');
+                status.textContent = 'Identifying machine & weight stack with AI...';
+                try {
+                    var parsed = await callGeminiVision(
+                        dataUrl,
+                        'Identify this gym machine name and the selected weight stack number (in ' + appState.unit + '). If not clearly visible, use 0 for weight.',
+                        {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING" },
+                                weight: { type: "NUMBER" },
+                                reps: { type: "NUMBER" },
+                                sets: { type: "NUMBER" },
+                                rest: { type: "NUMBER" }
+                            },
+                            required: ["name", "weight"]
+                        }
+                    );
+                    document.getElementById('machineScanName').value = parsed.name || 'Gym Machine';
+                    document.getElementById('machineScanWeight').value = Number(parsed.weight) || 0;
+                    if (parsed.reps) document.getElementById('machineScanReps').value = parsed.reps;
+                    if (parsed.sets) document.getElementById('machineScanSets').value = parsed.sets;
+                    if (parsed.rest) document.getElementById('machineScanRest').value = parsed.rest;
+                    status.textContent = 'Identified & added: ' + (parsed.name || 'Gym Machine');
+                    document.getElementById('addMachineScanBtn').click();
+                } catch (err) {
+                    status.textContent = 'Could not auto-read machine. Confirm details below and tap Add.';
+                }
+            }
+
+            async function autoAnalyzeBodyScan(dataUrl) {
+                var status = document.getElementById('bodyScanStatus');
+                status.textContent = 'Reading body composition scan & history with AI...';
+                try {
+                    var parsed = await callGeminiVision(
+                        dataUrl,
+                        'Read this body composition scan (InBody, smart scale, or printout). Extract ALL scan entries shown (the current reading plus any historical readings printed in the history graph/table). For each entry extract weight in ' + appState.unit + ', body fat percentage (bf), and date in YYYY-MM-DD format (if only month/day is shown, infer the most recent matching year). Return them in the "entries" array.',
+                        {
+                            type: "OBJECT",
+                            properties: {
+                                entries: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            date: { type: "STRING" },
+                                            weight: { type: "NUMBER" },
+                                            bf: { type: "NUMBER" }
+                                        },
+                                        required: ["weight"]
+                                    }
+                                }
+                            },
+                            required: ["entries"]
+                        }
+                    );
+                    var entries = (parsed && Array.isArray(parsed.entries)) ? parsed.entries.filter(function (en) { return Number(en.weight) > 0; }) : [];
+                    if (!entries.length) {
+                        status.textContent = 'Weight not found. Enter manually below and tap Log.';
+                        return;
+                    }
+                    var p = getActive();
+                    if (!p.bodyScans) p.bodyScans = [];
+                    var added = 0;
+                    entries.forEach(function (en, idx) {
+                        var d = (en.date && /^\d{4}-\d{2}-\d{2}$/.test(en.date)) ? en.date : todayISO();
+                        var wKg = dispToKg(Number(en.weight));
+                        var bfVal = Number(en.bf) || 0;
+                        var exists = p.bodyScans.some(function (s) {
+                            return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
+                        });
+                        if (!exists) {
+                            p.bodyScans.push({
+                                id: 's_' + Date.now() + '_' + idx,
+                                date: d,
+                                weightKg: wKg,
+                                bf: bfVal
+                            });
+                            added++;
+                        }
+                    });
+                    var latest = entries.slice().sort(function (a, b) {
+                        return (b.date || '').localeCompare(a.date || '');
+                    })[0];
+                    if (latest) {
+                        var lw = dispToKg(Number(latest.weight));
+                        if (lw > 0) p.weightKg = lw;
+                        if (Number(latest.bf) > 0) p.bodyFat = Number(latest.bf);
+                        document.getElementById('bodyScanDate').value = (latest.date && /^\d{4}-\d{2}-\d{2}$/.test(latest.date)) ? latest.date : todayISO();
+                        document.getElementById('bodyScanWeight').value = latest.weight;
+                        document.getElementById('bodyScanBf').value = latest.bf || '';
+                    }
+                    scheduleCloudSync();
+                    renderAll();
+                    status.textContent = 'Imported ' + added + ' new scan(s) from image.';
+                    showToast('Imported ' + added + ' body scan(s)!');
+                } catch (err) {
+                    status.textContent = 'Could not auto-read scan. Enter values below and tap Log.';
+                }
+            }
+
+            async function autoAnalyzeWatchSummary(dataUrl) {
+                var status = document.getElementById('watchScanStatus');
+                if (status) {
+                    status.classList.remove('hidden');
+                    status.textContent = 'Reading smartwatch workout summary with AI...';
+                }
+                try {
+                    var parsed = await callGeminiVision(
+                        dataUrl,
+                        'Read this smartwatch workout summary screenshot (e.g., Samsung Health, Apple Watch, Garmin). Extract total workout duration in minutes (durationMin) and total calories burned (caloriesBurned). Use 0 if not clearly visible.',
+                        {
+                            type: "OBJECT",
+                            properties: {
+                                durationMin: { type: "NUMBER" },
+                                caloriesBurned: { type: "NUMBER" }
+                            },
+                            required: ["durationMin", "caloriesBurned"]
+                        }
+                    );
+                    var dur = Math.round(Number(parsed.durationMin) || 0);
+                    var cal = Math.round(Number(parsed.caloriesBurned) || 0);
+                    if (dur) document.getElementById('workoutDurationInput').value = dur;
+                    if (cal) document.getElementById('workoutCaloriesInput').value = cal;
+                    if (status) status.textContent = 'Extracted: ' + (dur ? dur + ' min' : '--') + ' · ' + (cal ? cal + ' kcal burned' : '--');
+                    showToast('Watch summary imported!');
+                } catch (err) {
+                    if (status) status.textContent = 'Could not auto-read watch summary. Enter Duration and Calories manually.';
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                loadLocal();
+                document.getElementById('workoutDateInput').value = todayISO();
+                document.getElementById('macroDateInput').value = todayISO();
+                document.getElementById('cloudUrlInput').value = getCloudUrl();
+                var savedStamp = localStorage.getItem(CLOUD_LAST_SYNC_KEY);
+                var lastSyncEl = document.getElementById('cloudLastSynced');
+                if (savedStamp && lastSyncEl) lastSyncEl.textContent = 'Last synced: ' + savedStamp;
+                renderAll();
+                pullFromCloud();
+
+                // Tabs
+                document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+                });
+                on('unitToggleBtn', 'click', function () {
+                    appState.unit = appState.unit === 'lb' ? 'kg' : 'lb';
+                    saveLocal();
+                    renderAll();
+                    showToast('Switched units to ' + appState.unit);
+                });
+                on('dashGoToBodyBtn', 'click', function () {
+                    switchTab('body');
+                });
+                on('dashGoToMacrosBtn', 'click', function () {
+                    switchTab('macros');
+                });
+
+                // Cloud Modal
+                on('cloudSyncBtn', 'click', function () {
+                    document.getElementById('cloudModal').classList.remove('hidden');
+                    document.getElementById('cloudModal').classList.add('flex');
+                });
+                on('closeCloudModalBtn', 'click', function () {
+                    document.getElementById('cloudModal').classList.add('hidden');
+                    document.getElementById('cloudModal').classList.remove('flex');
+                });
+                on('saveCloudPullBtn', 'click', function () {
+                    var u = document.getElementById('cloudUrlInput').value.trim();
+                    if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+                    pullFromCloud();
+                    document.getElementById('cloudModal').classList.add('hidden');
+                    document.getElementById('cloudModal').classList.remove('flex');
+                });
+                on('saveCloudPushBtn', 'click', function () {
+                    var u = document.getElementById('cloudUrlInput').value.trim();
+                    if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+                    pushToCloud();
+                    document.getElementById('cloudModal').classList.add('hidden');
+                    document.getElementById('cloudModal').classList.remove('flex');
+                });
+                on('exportBackupBtn', 'click', function () {
+                    try {
+                        var dataStr = JSON.stringify(appState, null, 2);
+                        var blob = new Blob([dataStr], { type: 'application/json' });
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'irontrack-backup-' + todayISO() + '.json';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        showToast('Backup downloaded!');
+                    } catch (err) {
+                        showToast('Could not download backup.');
+                    }
+                });
+                on('importBackupInput', 'change', function (e) {
+                    var file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    var reader = new FileReader();
+                    reader.onload = function (ev) {
+                        try {
+                            var parsed = JSON.parse(ev.target.result);
+                            if (parsed && parsed.profiles) {
+                                appState = parsed;
+                                scheduleCloudSync();
+                                renderAll();
+                                document.getElementById('cloudModal').classList.add('hidden');
+                                document.getElementById('cloudModal').classList.remove('flex');
+                                showToast('Backup restored & syncing!');
+                            } else {
+                                showToast('Invalid backup file.');
+                            }
+                        } catch (err) {
+                            showToast('Could not read backup file.');
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                });
+
+                // Splits & Weekly Schedule
+                document.querySelectorAll('.split-mode-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        splitMode = btn.getAttribute('data-split-mode') || 'auto';
+                        document.querySelectorAll('.split-mode-btn').forEach(function (b) {
+                            var active = b.getAttribute('data-split-mode') === splitMode;
+                            b.className = 'split-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border ' +
+                                (active ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-300 border-slate-700');
+                        });
+                        if (splitMode === 'pr') {
+                            selectedSplitId = 'strength';
+                        } else {
+                            var w = getLatestWeightKg();
+                            var g = getActive().goalWeightKg || w;
+                            selectedSplitId = g < w - 1 ? 'ul' : 'ppl';
+                        }
+                        renderRecommendedSplits();
+                        renderWeeklySplitPreview();
+                    });
+                });
+                on('recommendedSplitsList', 'click', function (e) {
+                    var btn = e.target.closest('[data-select-split]');
+                    if (!btn) return;
+                    selectedSplitId = btn.getAttribute('data-select-split');
+                    renderRecommendedSplits();
+                    renderWeeklySplitPreview();
+                });
+                on('weeklySplitPreview', 'click', function (e) {
+                    var btn = e.target.closest('[data-load-day]');
+                    if (!btn) return;
+                    var idx = Number(btn.getAttribute('data-load-day'));
+                    var split = WORKOUT_SPLITS.find(function (s) { return s.id === selectedSplitId; });
+                    var day = split && split.week[idx];
+                    if (!day) return;
+                    document.getElementById('workoutNameInput').value = day.label;
+                    builderExercises = day.exercises.map(function (name) {
+                        var lib = findLibraryExercise(name) || { sets: 3, reps: 10, rest: 90, weight: 0 };
+                        return {
+                            name: name,
+                            weight: getSuggestedProgressiveWeight(name, lib.weight),
+                            reps: lib.reps,
+                            sets: lib.sets,
+                            rest: lib.rest,
+                            setRows: []
+                        };
+                    });
+                    if (builderExercises.length) {
+                        restSecondsLeft = builderExercises[0].rest || 90;
+                        updateRestDisplay();
+                    }
+                    renderBuilder();
+                    showToast('Loaded ' + day.label + '!');
+                });
+                on('sessionFocusBar', 'click', function (e) {
+                    var btn = e.target.closest('[data-session-focus]');
+                    if (!btn) return;
+                    sessionFocus = btn.getAttribute('data-session-focus');
+                    var preset = sessionFocus === 'fatloss' ? { reps: 14, rest: 60 } :
+                                 sessionFocus === 'strength' ? { reps: 5, rest: 180 } :
+                                 sessionFocus === 'endurance' ? { reps: 16, rest: 45 } :
+                                 { reps: 10, rest: 90 };
+                    builderExercises.forEach(function (ex) { ex.reps = preset.reps; ex.rest = preset.rest; ex.setRows = []; });
+                    restSecondsLeft = preset.rest;
+                    updateRestDisplay();
+                    renderSessionFocusBar();
+                    renderBuilder();
+                });
+
+                // Exercise Builder Events
+                on('addExerciseBtn', 'click', function () {
+                    builderExercises.push({ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] });
+                    renderBuilder();
+                });
+                on('exerciseBuilder', 'click', function (e) {
+                    var rm = e.target.closest('[data-remove-ex]');
+                    if (rm) {
+                        builderExercises.splice(Number(rm.getAttribute('data-remove-ex')), 1);
+                        renderBuilder();
+                    }
+                });
+                on('exerciseBuilder', 'change', function (e) {
+                    var swap = e.target.closest('[data-swap-idx]');
+                    if (swap && swap.value) {
+                        var idx = Number(swap.getAttribute('data-swap-idx'));
+                        var lib = findLibraryExercise(swap.value);
+                        if (lib) {
+                            builderExercises[idx] = {
+                                name: lib.name,
+                                weight: getSuggestedProgressiveWeight(lib.name, lib.weight),
+                                reps: lib.reps,
+                                sets: lib.sets,
+                                rest: lib.rest,
+                                setRows: []
+                            };
+                            renderBuilder();
+                        }
+                        return;
+                    }
+                    var setIn = e.target.closest('[data-set-ex]');
+                    if (setIn) {
+                        var ei = Number(setIn.getAttribute('data-set-ex'));
+                        var si = Number(setIn.getAttribute('data-set-idx'));
+                        var sf = setIn.getAttribute('data-set-field');
+                        ensureSetRows(builderExercises[ei]);
+                        builderExercises[ei].setRows[si][sf] = Number(setIn.value) || 0;
+                        renderBuilder();
+                        return;
+                    }
+                    var inp = e.target.closest('[data-ex-idx]');
+                    if (inp) {
+                        var i = Number(inp.getAttribute('data-ex-idx'));
+                        var f = inp.getAttribute('data-field');
+                        builderExercises[i][f] = f === 'name' ? inp.value : (Number(inp.value) || 0);
+                        if (f === 'sets' || f === 'weight' || f === 'reps') builderExercises[i].setRows = [];
+                        renderBuilder();
+                    }
+                });
+
+                // Save Workout
+                on('saveWorkoutBtn', 'click', function () {
+                    var p = getActive();
+                    var name = (document.getElementById('workoutNameInput').value || '').trim() || 'Workout';
+                    var date = document.getElementById('workoutDateInput').value || todayISO();
+                    var durationMin = Number((document.getElementById('workoutDurationInput') || {}).value) || 0;
+                    var caloriesBurned = Number((document.getElementById('workoutCaloriesInput') || {}).value) || 0;
+                    var exs = builderExercises.filter(function (e) { return (e.name || '').trim(); });
+                    if (!exs.length) { showToast('Add at least one exercise.'); return; }
+                    if (!p.workouts) p.workouts = [];
+                    p.workouts.push({
+                        id: 'w_' + Date.now(),
+                        name: name,
+                        date: date,
+                        durationMin: durationMin,
+                        caloriesBurned: caloriesBurned,
+                        exercises: JSON.parse(JSON.stringify(exs))
+                    });
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Workout saved!');
+                });
+
+                // Smartwatch Summary Screenshot AI Scanner
+                on('watchFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        autoAnalyzeWatchSummary(ev.target.result);
+                    };
+                    r.readAsDataURL(f);
+                    e.target.value = '';
+                });
+
+                // Delete Workout
+                on('historyList', 'click', function (e) {
+                    var btn = e.target.closest('[data-del-workout]');
+                    if (!btn) return;
+                    var id = btn.getAttribute('data-del-workout');
+                    var p = getActive();
+                    p.workouts = (p.workouts || []).filter(function (w) { return w.id !== id; });
+                    scheduleCloudSync();
+                    renderAll();
+                });
+
+                // Rest Timer
+                on('restStartBtn', 'click', function () {
+                    if (restInterval) { clearInterval(restInterval); restInterval = null; document.getElementById('restStartBtn').textContent = 'Start'; return; }
+                    document.getElementById('restStartBtn').textContent = 'Pause';
+                    restInterval = setInterval(function () {
+                        if (restSecondsLeft > 0) { restSecondsLeft--; updateRestDisplay(); }
+                        else { clearInterval(restInterval); restInterval = null; document.getElementById('restStartBtn').textContent = 'Start'; showToast('Rest complete!'); }
+                    }, 1000);
+                });
+                on('restResetBtn', 'click', function () {
+                    clearInterval(restInterval); restInterval = null;
+                    document.getElementById('restStartBtn').textContent = 'Start';
+                    restSecondsLeft = 90; updateRestDisplay();
+                });
+                document.querySelectorAll('.rest-preset').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        restSecondsLeft = Number(b.getAttribute('data-rest')) || 90;
+                        updateRestDisplay();
+                    });
+                });
+
+                on('sexMaleBtn', 'click', function () { getActive().sex = 'male'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); renderMacroTracker(); });
+                on('sexFemaleBtn', 'click', function () { getActive().sex = 'female'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); renderMacroTracker(); });
+                on('calModeAutoBtn', 'click', function () {
+                    var p = getActive();
+                    p.calMode = 'auto';
+                    p.calTarget = calcAutoTdeeCalories(p);
+                    scheduleCloudSync();
+                    renderBodyAndGoals();
+                    renderDashboard();
+                    renderMacroTracker();
+                });
+                on('calModeManualBtn', 'click', function () {
+                    getActive().calMode = 'manual';
+                    scheduleCloudSync();
+                    renderBodyAndGoals();
+                    renderDashboard();
+                    renderMacroTracker();
+                });
+                on('macroModeRecBtn', 'click', function () { getActive().macroMode = 'rec'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); renderMacroTracker(); });
+                on('macroModeCustomBtn', 'click', function () { getActive().macroMode = 'custom'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); renderMacroTracker(); });
+                on('slidePro', 'input', function (e) { getActive().proPct = Number(e.target.value); document.getElementById('slideProVal').textContent = e.target.value + '%'; scheduleCloudSync(); renderDashboard(); renderMacroTracker(); });
+                on('slideCarb', 'input', function (e) { getActive().carbPct = Number(e.target.value); document.getElementById('slideCarbVal').textContent = e.target.value + '%'; scheduleCloudSync(); renderDashboard(); renderMacroTracker(); });
+                on('slideFat', 'input', function (e) { getActive().fatPct = Number(e.target.value); document.getElementById('slideFatVal').textContent = e.target.value + '%'; scheduleCloudSync(); renderDashboard(); renderMacroTracker(); });
+                function autoSaveProfileFields() {
+                    var p = getActive();
+                    p.name = document.getElementById('profName').value.trim() || 'Main';
+                    p.weightKg = dispToKg(document.getElementById('profWeight').value);
+                    p.goalWeightKg = dispToKg(document.getElementById('profGoalWeight').value);
+                    p.heightIn = Number(document.getElementById('profHeight').value) || 0;
+                    p.age = Number(document.getElementById('profAge').value) || 0;
+                    p.activity = document.getElementById('profActivity').value || '1.55';
+                    p.calTarget = p.calMode === 'auto' ? calcAutoTdeeCalories(p) : (Number(document.getElementById('profCalTarget').value) || 2400);
+                    p.bodyFat = Number(document.getElementById('profBodyFat').value) || 0;
+                    scheduleCloudSync();
+                    renderDashboard();
+                    renderMacroTracker();
+                    var calInput = document.getElementById('profCalTarget');
+                    if (calInput && p.calMode === 'auto') {
+                        calInput.value = p.calTarget;
+                    }
+                }
+                ['profName', 'profWeight', 'profGoalWeight', 'profHeight', 'profAge', 'profActivity', 'profCalTarget', 'profBodyFat'].forEach(function (id) {
+                    on(id, 'input', autoSaveProfileFields);
+                    on(id, 'change', autoSaveProfileFields);
+                });
+                on('saveProfileBtn', 'click', function () {
+                    autoSaveProfileFields();
+                    renderAll();
+                    showToast('Profile saved!');
+                });
+                on('profileSelect', 'change', function (e) {
+                    appState.activeProfileId = e.target.value;
+                    saveLocal();
+                    renderAll();
+                    showToast('Switched to ' + (getActive().name || 'profile'));
+                });
+                on('newProfileBtn', 'click', function () {
+                    var input = document.getElementById('newProfileNameInput');
+                    if (input) input.value = '';
+                    var m = document.getElementById('newProfileModal');
+                    m.classList.remove('hidden');
+                    m.classList.add('flex');
+                    if (input) input.focus();
+                });
+                on('closeNewProfileBtn', 'click', function () {
+                    var m = document.getElementById('newProfileModal');
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
+                });
+                on('createProfileConfirmBtn', 'click', function () {
+                    var input = document.getElementById('newProfileNameInput');
+                    var name = (input && input.value.trim()) || '';
+                    if (!name) { showToast('Enter a profile name.'); return; }
+                    var id = 'p_' + Date.now();
+                    appState.profiles[id] = {
+                        name: name,
+                        weightKg: 75,
+                        goalWeightKg: 75,
+                        bodyFat: 0,
+                        calTarget: 2200,
+                        workouts: [],
+                        bodyScans: [],
+                        macrosByDate: {}
+                    };
+                    appState.activeProfileId = id;
+                    var m = document.getElementById('newProfileModal');
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Created profile: ' + name);
+                });
+                on('reloadCloudProfileBtn', 'click', function () {
+                    pullFromCloud();
+                    showToast('Reloading from cloud...');
+                });
+                on('checkInForm', 'submit', function (e) {
+                    e.preventDefault();
+                    var p = getActive();
+                    var w = Number(document.getElementById('checkInWeight').value);
+                    if (!w) return;
+                    if (!p.bodyScans) p.bodyScans = [];
+                    p.bodyScans.push({
+                        id: 's_' + Date.now(),
+                        date: document.getElementById('checkInDate').value || todayISO(),
+                        weightKg: dispToKg(w),
+                        bf: Number(document.getElementById('checkInBf').value) || 0
+                    });
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Check-in logged!');
+                });
+                on('bodyScanTableBody', 'click', function (e) {
+                    var btn = e.target.closest('[data-del-scan]');
+                    if (!btn) return;
+                    var id = btn.getAttribute('data-del-scan');
+                    var p = getActive();
+                    p.bodyScans = (p.bodyScans || []).filter(function (s) { return s.id !== id; });
+                    scheduleCloudSync();
+                    renderAll();
+                });
+
+                // Macros
+                on('macroDateInput', 'change', renderMacroTracker);
+                on('macroForm', 'submit', function (e) {
+                    e.preventDefault();
+                    var name = document.getElementById('mealNameInput').value.trim();
+                    if (!name) return;
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({
+                        id: 'm_' + Date.now(),
+                        name: name,
+                        slot: document.getElementById('mealSlotInput').value,
+                        pro: Number(document.getElementById('mealProInput').value) || 0,
+                        carb: Number(document.getElementById('mealCarbInput').value) || 0,
+                        fat: Number(document.getElementById('mealFatInput').value) || 0
+                    });
+                    e.target.reset();
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    renderDashboard();
+                });
+                on('mealViewGroupedBtn', 'click', function () { mealViewMode = 'grouped'; renderMacroTracker(); });
+                on('mealViewFlatBtn', 'click', function () { mealViewMode = 'flat'; renderMacroTracker(); });
+                on('mealFilterChips', 'click', function (e) {
+                    var b = e.target.closest('[data-filter-slot]');
+                    if (!b) return;
+                    mealFilterSlot = b.getAttribute('data-filter-slot');
+                    renderMacroTracker();
+                });
+                on('carbBoostersList', 'click', function (e) {
+                    var b = e.target.closest('[data-booster-idx]');
+                    if (!b) return;
+                    var item = CARB_BOOSTERS[Number(b.getAttribute('data-booster-idx'))];
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({ id: 'm_' + Date.now(), name: item.name, slot: 'Snack', pro: item.pro, carb: item.carb, fat: item.fat });
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    showToast('Added ' + item.name);
+                });
+                on('recMealSlotChips', 'click', function (e) {
+                    var b = e.target.closest('[data-rec-slot]');
+                    if (!b) return;
+                    recMealSlot = b.getAttribute('data-rec-slot');
+                    renderMacroTracker();
+                });
+                on('genAiMealsBtn', 'click', generateAiMealIdeas);
+                on('recommendedMealsList', 'click', function (e) {
+                    var b = e.target.closest('[data-add-rec-meal]');
+                    if (!b) return;
+                    var arr = (aiMealsBySlot[recMealSlot] && aiMealsBySlot[recMealSlot].length)
+                        ? aiMealsBySlot[recMealSlot]
+                        : (MEAL_TEMPLATES[recMealSlot] || []);
+                    var item = arr[Number(b.getAttribute('data-add-rec-meal'))];
+                    if (!item) return;
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({
+                        id: 'm_' + Date.now(),
+                        name: item.name,
+                        slot: recMealSlot,
+                        pro: item.pro,
+                        carb: item.carb,
+                        fat: item.fat
+                    });
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    renderDashboard();
+                    showToast('Logged ' + item.name + '!');
+                });
+                on('loggedMealsList', 'change', function (e) {
+                    var sel = e.target.closest('[data-move-meal]');
+                    if (!sel) return;
+                    var id = sel.getAttribute('data-move-meal');
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var arr = (getActive().macrosByDate || {})[date] || [];
+                    var item = arr.find(function (m) { return m.id === id; });
+                    if (item) { item.slot = sel.value; scheduleCloudSync(); renderMacroTracker(); }
+                });
+                on('loggedMealsList', 'click', function (e) {
+                    var favBtn = e.target.closest('[data-fav-meal]');
+                    if (favBtn) {
+                        var fid = favBtn.getAttribute('data-fav-meal');
+                        var fdate = document.getElementById('macroDateInput').value || todayISO();
+                        var pObj = getActive();
+                        var meal = ((pObj.macrosByDate || {})[fdate] || []).find(function (m) { return m.id === fid; });
+                        if (meal) {
+                            if (!pObj.favoriteMeals) pObj.favoriteMeals = [];
+                            var exists = pObj.favoriteMeals.some(function (f) { return f.name.toLowerCase() === meal.name.toLowerCase(); });
+                            if (!exists) {
+                                pObj.favoriteMeals.push({
+                                    id: 'fav_' + Date.now(),
+                                    name: meal.name,
+                                    slot: meal.slot || 'Snack',
+                                    pro: Number(meal.pro) || 0,
+                                    carb: Number(meal.carb) || 0,
+                                    fat: Number(meal.fat) || 0
+                                });
+                                scheduleCloudSync();
+                                renderMacroTracker();
+                                showToast('Saved "' + meal.name + '" to favorites!');
+                            } else {
+                                showToast('Already in favorites.');
+                            }
+                        }
+                        return;
+                    }
+                    var btn = e.target.closest('[data-del-meal]');
+                    if (!btn) return;
+                    var id = btn.getAttribute('data-del-meal');
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var p = getActive();
+                    p.macrosByDate[date] = (p.macrosByDate[date] || []).filter(function (m) { return m.id !== id; });
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                });
+
+                on('favoriteMealsList', 'click', function (e) {
+                    var delBtn = e.target.closest('[data-del-fav]');
+                    if (delBtn) {
+                        var dfid = delBtn.getAttribute('data-del-fav');
+                        var pDel = getActive();
+                        pDel.favoriteMeals = (pDel.favoriteMeals || []).filter(function (f) { return f.id !== dfid; });
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        return;
+                    }
+                    var logBtn = e.target.closest('[data-log-fav]');
+                    if (logBtn) {
+                        var lfid = logBtn.getAttribute('data-log-fav');
+                        var pLog = getActive();
+                        var fav = (pLog.favoriteMeals || []).find(function (f) { return f.id === lfid; });
+                        if (fav) {
+                            var ldate = document.getElementById('macroDateInput').value || todayISO();
+                            if (!pLog.macrosByDate) pLog.macrosByDate = {};
+                            if (!pLog.macrosByDate[ldate]) pLog.macrosByDate[ldate] = [];
+                            pLog.macrosByDate[ldate].push({
+                                id: 'm_' + Date.now(),
+                                name: fav.name,
+                                slot: fav.slot || 'Snack',
+                                pro: fav.pro,
+                                carb: fav.carb,
+                                fat: fav.fat
+                            });
+                            scheduleCloudSync();
+                            renderMacroTracker();
+                            renderDashboard();
+                            showToast('Logged favorite: ' + fav.name);
+                        }
+                    }
+                });
+
+                // Food Scan Modal
+                on('openFoodScanBtn', 'click', function () {
+                    document.getElementById('foodScanModal').classList.remove('hidden');
+                    document.getElementById('foodScanModal').classList.add('flex');
+                });
+                on('closeFoodScanBtn', 'click', function () {
+                    stopFoodCamera();
+                    document.getElementById('foodScanModal').classList.add('hidden');
+                    document.getElementById('foodScanModal').classList.remove('flex');
+                });
+                on('foodOpenCamBtn', 'click', function () {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        document.getElementById('foodScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
+                        return;
+                    }
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                        .then(function (s) {
+                            foodStream = s;
+                            var v = document.getElementById('foodVideo');
+                            v.srcObject = s; v.classList.remove('hidden');
+                            document.getElementById('foodSnapBtn').classList.remove('hidden');
+                        })
+                        .catch(function () {
+                            document.getElementById('foodScanStatus').textContent = 'Camera permission denied; use Upload Photo.';
+                        });
+                });
+                on('foodSnapBtn', 'click', function () {
+                    var v = document.getElementById('foodVideo');
+                    var c = document.createElement('canvas');
+                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                    stopFoodCamera();
+                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var img = document.getElementById('foodPreviewImg');
+                    img.src = dataUrl; img.classList.remove('hidden');
+                    autoAnalyzeFood(dataUrl);
+                });
+                on('foodFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        stopFoodCamera();
+                        var dataUrl = ev.target.result;
+                        var img = document.getElementById('foodPreviewImg');
+                        img.src = dataUrl; img.classList.remove('hidden');
+                        autoAnalyzeFood(dataUrl);
+                    };
+                    r.readAsDataURL(f);
+                });
+                on('logFoodScanBtn', 'click', function () {
+                    var name = document.getElementById('foodScanName').value.trim();
+                    if (!name) { showToast('Enter an item name.'); return; }
+                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({
+                        id: 'm_' + Date.now(),
+                        name: name,
+                        slot: document.getElementById('foodScanSlot').value,
+                        pro: Number(document.getElementById('foodScanPro').value) || 0,
+                        carb: Number(document.getElementById('foodScanCarb').value) || 0,
+                        fat: Number(document.getElementById('foodScanFat').value) || 0
+                    });
+                    stopFoodCamera();
+                    document.getElementById('foodScanModal').classList.add('hidden');
+                    document.getElementById('foodScanModal').classList.remove('flex');
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    showToast('Logged ' + name + '!');
+                });
+
+                // Machine Scan Modal
+                on('openMachineScanBtn', 'click', function () {
+                    document.getElementById('machineScanModal').classList.remove('hidden');
+                    document.getElementById('machineScanModal').classList.add('flex');
+                });
+                on('closeMachineScanBtn', 'click', function () {
+                    stopMachineCamera();
+                    document.getElementById('machineScanModal').classList.add('hidden');
+                    document.getElementById('machineScanModal').classList.remove('flex');
+                });
+                on('machineOpenCamBtn', 'click', function () {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        document.getElementById('machineScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
+                        return;
+                    }
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                        .then(function (s) {
+                            machineStream = s;
+                            var v = document.getElementById('machineVideo');
+                            v.srcObject = s; v.classList.remove('hidden');
+                            document.getElementById('machineSnapBtn').classList.remove('hidden');
+                        })
+                        .catch(function () {
+                            document.getElementById('machineScanStatus').textContent = 'Camera permission denied; use Upload Photo.';
+                        });
+                });
+                on('machineSnapBtn', 'click', function () {
+                    var v = document.getElementById('machineVideo');
+                    var c = document.createElement('canvas');
+                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                    stopMachineCamera();
+                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var img = document.getElementById('machinePreviewImg');
+                    img.src = dataUrl; img.classList.remove('hidden');
+                    autoAnalyzeMachine(dataUrl);
+                });
+                on('machineFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        stopMachineCamera();
+                        var dataUrl = ev.target.result;
+                        var img = document.getElementById('machinePreviewImg');
+                        img.src = dataUrl; img.classList.remove('hidden');
+                        autoAnalyzeMachine(dataUrl);
+                    };
+                    r.readAsDataURL(f);
+                });
+                on('addMachineScanBtn', 'click', function () {
+                    var name = document.getElementById('machineScanName').value.trim();
+                    if (!name) { showToast('Enter a machine name.'); return; }
+                    builderExercises.push({
+                        name: name,
+                        weight: Number(document.getElementById('machineScanWeight').value) || 0,
+                        reps: Number(document.getElementById('machineScanReps').value) || 10,
+                        sets: Number(document.getElementById('machineScanSets').value) || 3,
+                        rest: Number(document.getElementById('machineScanRest').value) || 90,
+                        setRows: []
+                    });
+                    stopMachineCamera();
+                    document.getElementById('machineScanModal').classList.add('hidden');
+                    document.getElementById('machineScanModal').classList.remove('flex');
+                    renderBuilder();
+                    showToast('Added ' + name + '!');
+                });
+
+                // Body Composition Scan Modal
+                on('openBodyScanBtn', 'click', function () {
+                    document.getElementById('bodyScanDate').value = todayISO();
+                    document.getElementById('bodyScanModal').classList.remove('hidden');
+                    document.getElementById('bodyScanModal').classList.add('flex');
+                });
+                on('closeBodyScanBtn', 'click', function () {
+                    stopBodyCamera();
+                    document.getElementById('bodyScanModal').classList.add('hidden');
+                    document.getElementById('bodyScanModal').classList.remove('flex');
+                });
+                on('bodyOpenCamBtn', 'click', function () {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        document.getElementById('bodyScanStatus').textContent = 'Camera unavailable; use Upload Scan.';
+                        return;
+                    }
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                        .then(function (s) {
+                            bodyStream = s;
+                            var v = document.getElementById('bodyVideo');
+                            v.srcObject = s; v.classList.remove('hidden');
+                            document.getElementById('bodySnapBtn').classList.remove('hidden');
+                        })
+                        .catch(function () {
+                            document.getElementById('bodyScanStatus').textContent = 'Camera permission denied; use Upload Scan.';
+                        });
+                });
+                on('bodySnapBtn', 'click', function () {
+                    var v = document.getElementById('bodyVideo');
+                    var c = document.createElement('canvas');
+                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                    stopBodyCamera();
+                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var img = document.getElementById('bodyPreviewImg');
+                    img.src = dataUrl; img.classList.remove('hidden');
+                    autoAnalyzeBodyScan(dataUrl);
+                });
+                on('bodyFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        stopBodyCamera();
+                        var dataUrl = ev.target.result;
+                        var img = document.getElementById('bodyPreviewImg');
+                        img.src = dataUrl; img.classList.remove('hidden');
+                        autoAnalyzeBodyScan(dataUrl);
+                    };
+                    r.readAsDataURL(f);
+                });
+                on('logBodyScanBtn', 'click', function () {
+                    var w = Number(document.getElementById('bodyScanWeight').value);
+                    if (!w) { showToast('Enter a weight from the scan.'); return; }
+                    var bf = Number(document.getElementById('bodyScanBf').value) || 0;
+                    var date = document.getElementById('bodyScanDate').value || todayISO();
+                    var p = getActive();
+                    if (!p.bodyScans) p.bodyScans = [];
+                    p.bodyScans.push({
+                        id: 's_' + Date.now(),
+                        date: date,
+                        weightKg: dispToKg(w),
+                        bf: bf
+                    });
+                    p.weightKg = dispToKg(w);
+                    if (bf) p.bodyFat = bf;
+                    stopBodyCamera();
+                    document.getElementById('bodyScanModal').classList.add('hidden');
+                    document.getElementById('bodyScanModal').classList.remove('flex');
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Body composition scan logged!');
+                });
+
+                // Barbell Plate Calculator Modal
+                function renderPlateCalc() {
+                    var target = Number((document.getElementById('plateTargetInput') || {}).value) || 0;
+                    var bar = Number((document.getElementById('plateBarInput') || {}).value) || 0;
+                    var resEl = document.getElementById('plateCalcResult');
+                    if (!resEl) return;
+                    if (target < bar) {
+                        resEl.innerHTML = '<p class="text-xs text-slate-400">Enter a target weight at or above the bar weight (' + bar + ' ' + appState.unit + ').</p>';
+                        return;
+                    }
+                    var perSide = (target - bar) / 2;
+                    if (perSide === 0) {
+                        resEl.innerHTML = '<p class="text-xs font-semibold text-emerald-300">Empty bar — no plates needed!</p>';
+                        return;
+                    }
+                    var plates = appState.unit === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [20, 15, 10, 5, 2.5, 1.25];
+                    var rem = perSide;
+                    var loaded = [];
+                    plates.forEach(function (pl) {
+                        var count = Math.floor((rem + 0.0001) / pl);
+                        if (count > 0) {
+                            loaded.push(count + '×' + pl);
+                            rem = Math.round((rem - count * pl) * 100) / 100;
+                        }
+                    });
+                    resEl.innerHTML =
+                        '<p class="text-[11px] uppercase tracking-wider text-slate-400">Load Per Side</p>' +
+                        '<div class="flex flex-wrap justify-center gap-1.5">' +
+                        loaded.map(function (txt) {
+                            return '<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs">' + txt + ' ' + appState.unit + '</span>';
+                        }).join('') +
+                        '</div>' +
+                        (rem > 0.01 ? '<p class="text-[11px] text-rose-300">Remainder: ' + rem + ' ' + appState.unit + ' per side</p>' : '<p class="text-[11px] text-emerald-300">Exact match (' + perSide + ' ' + appState.unit + ' / side)</p>');
+                }
+
+                on('openPlateCalcBtn', 'click', function () {
+                    var barEl = document.getElementById('plateBarInput');
+                    if (barEl && !barEl._initUnit) {
+                        barEl.value = appState.unit === 'lb' ? 45 : 20;
+                    } else if (barEl) {
+                        barEl.value = appState.unit === 'lb' ? 45 : 20;
+                    }
+                    var tgtEl = document.getElementById('plateTargetInput');
+                    if (tgtEl && !tgtEl.value) tgtEl.value = appState.unit === 'lb' ? 135 : 60;
+                    renderPlateCalc();
+                    var m = document.getElementById('plateCalcModal');
+                    m.classList.remove('hidden');
+                    m.classList.add('flex');
+                });
+                on('closePlateCalcBtn', 'click', function () {
+                    var m = document.getElementById('plateCalcModal');
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
+                });
+                on('plateTargetInput', 'input', renderPlateCalc);
+                on('plateBarInput', 'input', renderPlateCalc);
+
+                // Flush any pending cloud save when switching away or closing the tab
+                window.addEventListener('beforeunload', flushCloudSync);
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'hidden') flushCloudSync();
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
