@@ -997,7 +997,34 @@
                 for (var i = 0; i < EXERCISE_LIBRARY.length; i++) {
                     if (EXERCISE_LIBRARY[i].name.toLowerCase() === lower) return EXERCISE_LIBRARY[i];
                 }
+                var custom = (getActive().customExercises || []);
+                for (var j = 0; j < custom.length; j++) {
+                    if ((custom[j].name || '').toLowerCase() === lower) return custom[j];
+                }
                 return null;
+            }
+
+            function getAllExercises() {
+                var p = getActive();
+                var custom = Array.isArray(p.customExercises) ? p.customExercises : [];
+                return EXERCISE_LIBRARY.concat(custom);
+            }
+
+            function saveCustomExerciseIfNew(ex) {
+                var name = (ex && ex.name ? ex.name : '').trim();
+                if (!name) return false;
+                if (findLibraryExercise(name)) return false;
+                var p = getActive();
+                if (!Array.isArray(p.customExercises)) p.customExercises = [];
+                p.customExercises.push({
+                    name: name,
+                    group: 'Custom',
+                    sets: Number(ex.sets) || 3,
+                    reps: Number(ex.reps) || 10,
+                    rest: Number(ex.rest) || 90,
+                    weight: Number(ex.weight) || 0
+                });
+                return true;
             }
 
             function getSuggestedProgressiveWeight(exName, fallback) {
@@ -1359,8 +1386,9 @@
                     ensureSetRows(ex);
                     var lib = findLibraryExercise(ex.name);
                     var group = lib ? lib.group : 'All';
-                    var swapOptions = EXERCISE_LIBRARY.filter(function (item) {
-                        return group === 'All' || item.group === group;
+                    var allEx = getAllExercises();
+                    var swapOptions = allEx.filter(function (item) {
+                        return group === 'All' || item.group === group || item.group === 'Custom';
                     });
                     var swapHtml = '<option value="">Swap (' + group + '):</option>' +
                         swapOptions.map(function (opt) {
@@ -1407,7 +1435,7 @@
                             '<div><label class="block text-slate-500 mb-0.5">Sets</label><input type="number" data-ex-idx="' + idx + '" data-field="sets" value="' + (ex.sets || 3) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
                             '<div><label class="block text-slate-500 mb-0.5">Rest (s)</label><input type="number" data-ex-idx="' + idx + '" data-field="rest" value="' + (ex.rest || 90) + '" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></div>' +
                         '</div>' +
-                        '<div class="pt-2 border-t border-slate-800/80 space-y-1.5">' + setRowsHtml + '</div>' +
+                        '<div id="setRows_' + idx + '" class="pt-2 border-t border-slate-800/80 space-y-1.5">' + setRowsHtml + '</div>' +
                     '</div>';
                 }).join('');
             }
@@ -2154,7 +2182,25 @@
                             builderExercises[idx][field] = field === 'name' ? exInput.value : (Number(exInput.value) || 0);
                             if (field === 'sets' || field === 'weight' || field === 'reps') {
                                 builderExercises[idx].setRows = [];
-                                if (field === 'sets') renderBuilder();
+                                if (field === 'sets' && Number(exInput.value) >= 1) {
+                                    var rowsEl = document.getElementById('setRows_' + idx);
+                                    if (rowsEl) {
+                                        var exObj = builderExercises[idx];
+                                        ensureSetRows(exObj);
+                                        var stepBump = appState.unit === 'lb' ? 5 : 2.5;
+                                        rowsEl.innerHTML = exObj.setRows.map(function (sr, sIdx) {
+                                            var nextHint = sIdx < exObj.setRows.length - 1
+                                                ? 'Next set: try ' + (Number(sr.weight) + stepBump) + ' ' + appState.unit
+                                                : 'Next session: try ' + (Number(sr.weight) + stepBump) + ' ' + appState.unit;
+                                            return '<div class="grid grid-cols-12 items-center gap-2 text-[11px]">' +
+                                                '<span class="col-span-2 text-slate-400 font-semibold">Set ' + (sIdx + 1) + '</span>' +
+                                                '<input type="number" step="0.5" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="weight" value="' + sr.weight + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
+                                                '<input type="number" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="reps" value="' + sr.reps + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
+                                                '<span class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
+                                            '</div>';
+                                        }).join('');
+                                    }
+                                }
                             }
                         }
                         return;
@@ -2179,6 +2225,7 @@
                     var caloriesBurned = Number((document.getElementById('workoutCaloriesInput') || {}).value) || 0;
                     var exs = builderExercises.filter(function (e) { return (e.name || '').trim(); });
                     if (!exs.length) { showToast('Add at least one exercise.'); return; }
+                    exs.forEach(function (ex) { saveCustomExerciseIfNew(ex); });
                     if (!p.workouts) p.workouts = [];
                     if (editingWorkoutId) {
                         var idx = p.workouts.findIndex(function (w) { return w.id === editingWorkoutId; });
@@ -2695,14 +2742,16 @@
                 on('addMachineScanBtn', 'click', function () {
                     var name = document.getElementById('machineScanName').value.trim();
                     if (!name) { showToast('Enter a machine name.'); return; }
-                    builderExercises.push({
+                    var newEx = {
                         name: name,
                         weight: Number(document.getElementById('machineScanWeight').value) || 0,
                         reps: Number(document.getElementById('machineScanReps').value) || 10,
                         sets: Number(document.getElementById('machineScanSets').value) || 3,
                         rest: Number(document.getElementById('machineScanRest').value) || 90,
                         setRows: []
-                    });
+                    };
+                    if (saveCustomExerciseIfNew(newEx)) scheduleCloudSync();
+                    builderExercises.push(newEx);
                     stopMachineCamera();
                     document.getElementById('machineScanModal').classList.add('hidden');
                     document.getElementById('machineScanModal').classList.remove('flex');
