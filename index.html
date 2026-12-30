@@ -452,6 +452,17 @@
                 <button type="button" id="saveCloudPushBtn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Save to Cloud</button>
             </div>
             <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="aiApiKeyInput" class="text-[11px] font-semibold text-purple-300">Gemini AI API Key (Optional — for Scanners)</label>
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[10px] text-cyan-300 hover:underline">Get Free Key</a>
+                </div>
+                <div class="flex gap-2">
+                    <input id="aiApiKeyInput" type="password" placeholder="Paste Gemini API key..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="button" id="saveAiKeyBtn" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Save</button>
+                </div>
+                <p class="text-[10px] text-slate-500">Stored privately on this device only (never uploaded to GitHub or Google Sheets).</p>
+            </div>
+            <div class="pt-3 border-t border-slate-800 space-y-2">
                 <p class="text-[11px] font-semibold text-slate-400">Local Backup Safety Net (.json)</p>
                 <div class="flex gap-2">
                     <button type="button" id="exportBackupBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Download Backup</button>
@@ -615,7 +626,12 @@
             var STORAGE_KEY = 'irontrackAppState_v1';
             var CLOUD_URL_KEY = 'irontrackCloudUrl_v1';
             var CLOUD_LAST_SYNC_KEY = 'irontrackLastSync_v1';
+            var AI_API_KEY_STORAGE = 'irontrackGeminiKey_v1';
             var DEFAULT_CLOUD_URL = '';
+
+            function getGeminiApiKey() {
+                try { return localStorage.getItem(AI_API_KEY_STORAGE) || ''; } catch (e) { return ''; }
+            }
 
             function todayISO() {
                 var d = new Date();
@@ -1223,7 +1239,7 @@
                 if (status) { status.classList.remove('hidden'); status.textContent = 'Creating 5 ' + recMealSlot + ' ideas tailored to your remaining macros...'; }
 
                 try {
-                    var apiKey = "";
+                    var apiKey = getGeminiApiKey();
                     var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
                     var prompt = 'Suggest 5 realistic, easy-to-make ' + recMealSlot + ' meal ideas that fit within or close to these remaining daily macros: ' +
                         remCal + ' kcal, ' + remPro + 'g protein, ' + remCarb + 'g carbs, ' + remFat + 'g fat. Keep meal names concise and include a short 4-7 word note.';
@@ -1711,7 +1727,7 @@
 
             // Gemini Vision helper for auto-extracting data from scanner images
             async function callGeminiVision(dataUrl, promptText, schema) {
-                var apiKey = "";
+                var apiKey = getGeminiApiKey();
                 var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
                 var match = (dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
                 if (!match) throw new Error('Invalid image data');
@@ -1906,6 +1922,8 @@
                 document.getElementById('workoutDateInput').value = todayISO();
                 document.getElementById('macroDateInput').value = todayISO();
                 document.getElementById('cloudUrlInput').value = getCloudUrl();
+                var aiKeyEl = document.getElementById('aiApiKeyInput');
+                if (aiKeyEl) aiKeyEl.value = getGeminiApiKey();
                 var savedStamp = localStorage.getItem(CLOUD_LAST_SYNC_KEY);
                 var lastSyncEl = document.getElementById('cloudLastSynced');
                 if (savedStamp && lastSyncEl) lastSyncEl.textContent = 'Last synced: ' + savedStamp;
@@ -1951,6 +1969,11 @@
                     pushToCloud();
                     document.getElementById('cloudModal').classList.add('hidden');
                     document.getElementById('cloudModal').classList.remove('flex');
+                });
+                on('saveAiKeyBtn', 'click', function () {
+                    var k = (document.getElementById('aiApiKeyInput') || {}).value || '';
+                    try { localStorage.setItem(AI_API_KEY_STORAGE, k.trim()); } catch (e) {}
+                    showToast(k.trim() ? 'AI API key saved locally!' : 'AI API key cleared.');
                 });
                 on('exportBackupBtn', 'click', function () {
                     try {
