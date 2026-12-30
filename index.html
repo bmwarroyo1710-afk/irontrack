@@ -1473,6 +1473,12 @@
                             (isLinkedNext ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-cyan-300') + '">' +
                             (isLinkedNext ? 'Unlink SS' : '⇄ Superset') + '</button>'
                         : '';
+                    var moveUpBtn = '<button type="button" data-move-ex="' + idx + '" data-dir="-1" ' + (idx === 0 ? 'disabled ' : '') +
+                        'class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold ' +
+                        (idx === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:text-cyan-300') + '" title="Move Up">↑</button>';
+                    var moveDownBtn = '<button type="button" data-move-ex="' + idx + '" data-dir="1" ' + (idx === builderExercises.length - 1 ? 'disabled ' : '') +
+                        'class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold ' +
+                        (idx === builderExercises.length - 1 ? 'opacity-40 cursor-not-allowed' : 'hover:text-cyan-300') + '" title="Move Down">↓</button>';
 
                     var stepBump = appState.unit === 'lb' ? 5 : 2.5;
                     var setRowsHtml = ex.setRows.map(function (sr, sIdx) {
@@ -1492,6 +1498,7 @@
                             ssBadge +
                             '<input type="text" data-ex-idx="' + idx + '" data-field="name" value="' + (ex.name || '').replace(/"/g, '&quot;') + '" placeholder="Exercise name" class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-cyan-400" />' +
                             '<select data-swap-idx="' + idx + '" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-cyan-300 outline-none">' + swapHtml + '</select>' +
+                            '<div class="flex items-center gap-1">' + moveUpBtn + moveDownBtn + '</div>' +
                             ssBtn +
                             '<button type="button" data-remove-ex="' + idx + '" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Remove</button>' +
                         '</div>' +
@@ -2269,6 +2276,20 @@
                     renderBuilder();
                 });
                 on('exerciseBuilder', 'click', function (e) {
+                    var mv = e.target.closest('[data-move-ex]');
+                    if (mv) {
+                        var mIdx = Number(mv.getAttribute('data-move-ex'));
+                        var dir = Number(mv.getAttribute('data-dir'));
+                        var targetIdx = mIdx + dir;
+                        if (targetIdx >= 0 && targetIdx < builderExercises.length) {
+                            var temp = builderExercises[mIdx];
+                            builderExercises[mIdx] = builderExercises[targetIdx];
+                            builderExercises[targetIdx] = temp;
+                            if (builderExercises[0]) builderExercises[0].supersetWithPrev = false;
+                            renderBuilder();
+                        }
+                        return;
+                    }
                     var ss = e.target.closest('[data-toggle-superset]');
                     if (ss) {
                         var sIdx = Number(ss.getAttribute('data-toggle-superset'));
@@ -2849,7 +2870,7 @@
                         document.getElementById('foodScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
                         return;
                     }
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             foodStream = s;
                             var v = document.getElementById('foodVideo');
@@ -2865,10 +2886,10 @@
                 on('foodSnapBtn', 'click', function () {
                     var v = document.getElementById('foodVideo');
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
                     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
                     stopFoodCamera();
-                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('foodPreviewImg');
                     img.src = dataUrl; img.classList.remove('hidden');
                     autoAnalyzeFood(dataUrl);
@@ -2925,7 +2946,7 @@
                         document.getElementById('machineScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
                         return;
                     }
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             machineStream = s;
                             var v = document.getElementById('machineVideo');
@@ -2941,10 +2962,10 @@
                 on('machineSnapBtn', 'click', function () {
                     var v = document.getElementById('machineVideo');
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
                     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
                     stopMachineCamera();
-                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('machinePreviewImg');
                     img.src = dataUrl; img.classList.remove('hidden');
                     autoAnalyzeMachine(dataUrl);
@@ -2998,7 +3019,7 @@
                         document.getElementById('bodyScanStatus').textContent = 'Camera unavailable; use Upload Scan.';
                         return;
                     }
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             bodyStream = s;
                             var v = document.getElementById('bodyVideo');
@@ -3014,10 +3035,10 @@
                 on('bodySnapBtn', 'click', function () {
                     var v = document.getElementById('bodyVideo');
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
                     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
                     stopBodyCamera();
-                    var dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('bodyPreviewImg');
                     img.src = dataUrl; img.classList.remove('hidden');
                     autoAnalyzeBodyScan(dataUrl);
