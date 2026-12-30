@@ -1894,6 +1894,9 @@
             // Gemini Vision helper for auto-extracting data from scanner images
             async function callGeminiVision(dataUrl, promptText, schema) {
                 var apiKey = getGeminiApiKey();
+                if (!apiKey) {
+                    throw new Error('No Gemini API key saved. Tap Cloud Sync to add one.');
+                }
                 var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
                 var match = (dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
                 if (!match) throw new Error('Invalid image data');
@@ -1915,7 +1918,16 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
-                if (!res.ok) throw new Error('AI request failed');
+                if (!res.ok) {
+                    var errBody = '';
+                    try {
+                        var errJson = await res.json();
+                        errBody = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : ('HTTP ' + res.status);
+                    } catch (e) {
+                        errBody = 'HTTP ' + res.status;
+                    }
+                    throw new Error(errBody);
+                }
                 var json = await res.json();
                 var text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
                 if (!text) throw new Error('No data extracted');
@@ -1947,7 +1959,7 @@
                     status.textContent = 'Extracted & auto-logged: ' + (parsed.name || 'Scanned Food');
                     document.getElementById('logFoodScanBtn').click();
                 } catch (err) {
-                    status.textContent = 'Could not auto-read photo. Confirm fields below and tap Log.';
+                    status.textContent = 'Error: ' + (err && err.message ? err.message : 'Could not auto-read photo.');
                 }
             }
 
