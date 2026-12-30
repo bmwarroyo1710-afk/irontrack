@@ -1454,6 +1454,7 @@
                     return;
                 }
                 el.innerHTML = list.map(function (w) {
+                    var exCount = (w.exercises || []).length;
                     var exText = (w.exercises || []).map(function (e, i) {
                         var prefix = (e.supersetWithPrev && i > 0) ? '⇄ [SS] ' : '';
                         return prefix + e.name + ' (' + (e.sets || 1) + '×' + (e.reps || 1) + ' @ ' + (e.weight || 0) + ' ' + appState.unit + ')';
