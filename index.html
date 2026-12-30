@@ -182,6 +182,28 @@
 
                     <div id="exerciseBuilder" class="space-y-3"></div>
 
+                    <!-- Optional Cardio Section (Supports Multiple Entries) -->
+                    <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Cardio (Optional)</h3>
+                                <span class="text-[10px] text-slate-500">Add one or more cardio sessions</span>
+                            </div>
+                            <button type="button" id="addCardioBtn" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-[11px] font-semibold text-purple-300 transition">+ Add Cardio</button>
+                        </div>
+                        <datalist id="cardioTypeOptions">
+                            <option value="Running"></option>
+                            <option value="Incline Walk"></option>
+                            <option value="Cycling"></option>
+                            <option value="Stairmaster"></option>
+                            <option value="Elliptical"></option>
+                            <option value="Rowing"></option>
+                            <option value="Jump Rope"></option>
+                            <option value="Swimming"></option>
+                        </datalist>
+                        <div id="cardioBuilder" class="space-y-2.5"></div>
+                    </div>
+
                     <div class="flex flex-wrap gap-2 pt-2">
                         <button type="button" id="addExerciseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">+ Add Exercise</button>
                         <button type="button" id="saveWorkoutBtn" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">Save Workout</button>
@@ -797,6 +819,9 @@
             var builderExercises = [
                 { name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }
             ];
+            var builderCardios = [
+                { type: '', calories: '', distance: '' }
+            ];
 
             function on(id, evt, fn) {
                 var el = document.getElementById(id);
@@ -1063,7 +1088,7 @@
                     b.classList.toggle('active', b.getAttribute('data-tab') === name);
                 });
                 if (name === 'dashboard') renderDashboard();
-                if (name === 'log') { renderRecommendedSplits(); renderWeeklySplitPreview(); renderSessionFocusBar(); renderBuilder(); }
+                if (name === 'log') { renderRecommendedSplits(); renderWeeklySplitPreview(); renderSessionFocusBar(); renderBuilder(); renderCardioBuilder(); }
                 if (name === 'prs') renderPRs();
                 if (name === 'history') renderHistory();
                 if (name === 'body') renderBodyAndGoals();
@@ -1440,6 +1465,38 @@
                 }).join('');
             }
 
+            function renderCardioBuilder() {
+                var el = document.getElementById('cardioBuilder');
+                if (!el) return;
+                if (!Array.isArray(builderCardios) || !builderCardios.length) {
+                    builderCardios = [{ type: '', calories: '', distance: '' }];
+                }
+                el.innerHTML = builderCardios.map(function (c, idx) {
+                    var removeBtn = builderCardios.length > 1
+                        ? '<button type="button" data-remove-cardio="' + idx + '" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-semibold">Remove</button>'
+                        : '';
+                    return '<div class="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">' +
+                        (builderCardios.length > 1
+                            ? '<div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase text-purple-300">Cardio #' + (idx + 1) + '</span>' + removeBtn + '</div>'
+                            : '') +
+                        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
+                            '<div>' +
+                                '<label class="block text-[11px] text-slate-400 mb-1">Type of Cardio</label>' +
+                                '<input type="text" list="cardioTypeOptions" data-cardio-idx="' + idx + '" data-cardio-field="type" value="' + (c.type || '').replace(/"/g, '&quot;') + '" placeholder="e.g., Treadmill, Bike" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[11px] text-slate-400 mb-1">Cardio Calories</label>' +
+                                '<input type="number" min="0" data-cardio-idx="' + idx + '" data-cardio-field="calories" value="' + (c.calories || '') + '" placeholder="e.g., 250" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[11px] text-slate-400 mb-1">Distance (mi)</label>' +
+                                '<input type="number" min="0" step="0.01" data-cardio-idx="' + idx + '" data-cardio-field="distance" value="' + (c.distance || '') + '" placeholder="e.g., 2.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
             function renderPRs() {
                 var el = document.getElementById('prsList');
                 if (!el) return;
@@ -1492,6 +1549,20 @@
                     var watchBadges = '';
                     if (w.durationMin) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">' + w.durationMin + ' min</span>';
                     if (w.caloriesBurned) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">' + w.caloriesBurned + ' kcal</span>';
+                    var cardioBadge = '';
+                    var cList = Array.isArray(w.cardios) && w.cardios.length
+                        ? w.cardios
+                        : (w.cardio && (w.cardio.type || w.cardio.calories || w.cardio.distance) ? [w.cardio] : []);
+                    if (cList.length) {
+                        cardioBadge = cList.map(function (c, ci) {
+                            var cParts = [];
+                            if (c.type) cParts.push(c.type);
+                            if (c.distance) cParts.push(c.distance + ' mi');
+                            if (c.calories) cParts.push(c.calories + ' kcal');
+                            var lbl = cList.length > 1 ? 'Cardio #' + (ci + 1) + ': ' : 'Cardio: ';
+                            return '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">' + lbl + cParts.join(' · ') + '</span>';
+                        }).join('');
+                    }
                     return '<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-start justify-between gap-2">' +
                         '<div class="space-y-1 min-w-0 flex-1">' +
                             '<div class="flex flex-wrap items-center gap-2">' +
@@ -1499,6 +1570,7 @@
                                 '<span class="text-[10px] text-slate-400">' + (w.date || '') + '</span>' +
                                 '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">' + exCount + ' ex</span>' +
                                 watchBadges +
+                                cardioBadge +
                             '</div>' +
                             '<p class="text-[11px] text-slate-400">' + exText + '</p>' +
                         '</div>' +
@@ -1743,6 +1815,7 @@
                 renderWeeklySplitPreview();
                 renderSessionFocusBar();
                 renderBuilder();
+                renderCardioBuilder();
                 renderPRs();
                 renderHistory();
                 renderBodyAndGoals();
@@ -2216,6 +2289,28 @@
                     }
                 });
 
+                // Cardio Builder Events
+                on('addCardioBtn', 'click', function () {
+                    builderCardios.push({ type: '', calories: '', distance: '' });
+                    renderCardioBuilder();
+                });
+                on('cardioBuilder', 'click', function (e) {
+                    var rm = e.target.closest('[data-remove-cardio]');
+                    if (!rm) return;
+                    builderCardios.splice(Number(rm.getAttribute('data-remove-cardio')), 1);
+                    if (!builderCardios.length) builderCardios.push({ type: '', calories: '', distance: '' });
+                    renderCardioBuilder();
+                });
+                on('cardioBuilder', 'input', function (e) {
+                    var inp = e.target.closest('[data-cardio-idx]');
+                    if (!inp) return;
+                    var cIdx = Number(inp.getAttribute('data-cardio-idx'));
+                    var cField = inp.getAttribute('data-cardio-field');
+                    if (builderCardios[cIdx] && cField) {
+                        builderCardios[cIdx][cField] = cField === 'type' ? inp.value : inp.value;
+                    }
+                });
+
                 // Save / Update Workout
                 on('saveWorkoutBtn', 'click', function () {
                     var p = getActive();
@@ -2223,8 +2318,16 @@
                     var date = document.getElementById('workoutDateInput').value || todayISO();
                     var durationMin = Number((document.getElementById('workoutDurationInput') || {}).value) || 0;
                     var caloriesBurned = Number((document.getElementById('workoutCaloriesInput') || {}).value) || 0;
+                    var cardios = builderCardios.map(function (c) {
+                        return {
+                            type: (c.type || '').trim(),
+                            calories: Number(c.calories) || 0,
+                            distance: Number(c.distance) || 0
+                        };
+                    }).filter(function (c) { return c.type || c.calories || c.distance; });
+                    var cardio = cardios.length ? cardios[0] : null;
                     var exs = builderExercises.filter(function (e) { return (e.name || '').trim(); });
-                    if (!exs.length) { showToast('Add at least one exercise.'); return; }
+                    if (!exs.length && !cardios.length) { showToast('Add at least one exercise or cardio entry.'); return; }
                     exs.forEach(function (ex) { saveCustomExerciseIfNew(ex); });
                     if (!p.workouts) p.workouts = [];
                     if (editingWorkoutId) {
@@ -2236,6 +2339,8 @@
                                 date: date,
                                 durationMin: durationMin,
                                 caloriesBurned: caloriesBurned,
+                                cardio: cardio,
+                                cardios: cardios,
                                 exercises: JSON.parse(JSON.stringify(exs))
                             };
                         }
@@ -2252,6 +2357,8 @@
                             date: date,
                             durationMin: durationMin,
                             caloriesBurned: caloriesBurned,
+                            cardio: cardio,
+                            cardios: cardios,
                             exercises: JSON.parse(JSON.stringify(exs))
                         });
                         scheduleCloudSync();
@@ -2268,8 +2375,10 @@
                     document.getElementById('workoutDateInput').value = todayISO();
                     document.getElementById('workoutDurationInput').value = '';
                     document.getElementById('workoutCaloriesInput').value = '';
+                    builderCardios = [{ type: '', calories: '', distance: '' }];
                     builderExercises = [{ name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }];
                     renderBuilder();
+                    renderCardioBuilder();
                     showToast('Edit canceled.');
                 });
 
@@ -2298,6 +2407,15 @@
                             document.getElementById('workoutDateInput').value = target.date || todayISO();
                             document.getElementById('workoutDurationInput').value = target.durationMin || '';
                             document.getElementById('workoutCaloriesInput').value = target.caloriesBurned || '';
+                            if (Array.isArray(target.cardios) && target.cardios.length) {
+                                builderCardios = target.cardios.map(function (c) {
+                                    return { type: c.type || '', calories: c.calories || '', distance: c.distance || '' };
+                                });
+                            } else if (target.cardio && (target.cardio.type || target.cardio.calories || target.cardio.distance)) {
+                                builderCardios = [{ type: target.cardio.type || '', calories: target.cardio.calories || '', distance: target.cardio.distance || '' }];
+                            } else {
+                                builderCardios = [{ type: '', calories: '', distance: '' }];
+                            }
                             builderExercises = JSON.parse(JSON.stringify(target.exercises || []));
                             document.getElementById('saveWorkoutBtn').textContent = 'Update Workout';
                             document.getElementById('cancelEditWorkoutBtn').classList.remove('hidden');
