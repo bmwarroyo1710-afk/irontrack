@@ -1223,7 +1223,11 @@
                         if (w.date && Object.prototype.hasOwnProperty.call(dateSet, w.date)) {
                             dateSet[w.date] = true;
                             totalMin += Number(w.durationMin) || 0;
-                            totalBurned += Number(w.caloriesBurned) || 0;
+                            var cListW = Array.isArray(w.cardios) && w.cardios.length
+                                ? w.cardios
+                                : (w.cardio && (w.cardio.type || w.cardio.calories || w.cardio.distance) ? [w.cardio] : []);
+                            var cardioCalW = cListW.reduce(function (sum, c) { return sum + (Number(c.calories) || 0); }, 0);
+                            totalBurned += (Number(w.caloriesBurned) || 0) + cardioCalW;
                         }
                     });
 
@@ -1596,11 +1600,18 @@
                     }).join(' · ');
                     var watchBadges = '';
                     if (w.durationMin) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">' + w.durationMin + ' min</span>';
-                    if (w.caloriesBurned) watchBadges += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">' + w.caloriesBurned + ' kcal</span>';
                     var cardioBadge = '';
                     var cList = Array.isArray(w.cardios) && w.cardios.length
                         ? w.cardios
                         : (w.cardio && (w.cardio.type || w.cardio.calories || w.cardio.distance) ? [w.cardio] : []);
+                    var cardioCalTotal = cList.reduce(function (sum, c) { return sum + (Number(c.calories) || 0); }, 0);
+                    var combinedCal = (Number(w.caloriesBurned) || 0) + cardioCalTotal;
+                    if (combinedCal > 0) {
+                        var calTitle = (w.caloriesBurned && cardioCalTotal)
+                            ? ' title="' + w.caloriesBurned + ' workout + ' + cardioCalTotal + ' cardio"'
+                            : '';
+                        watchBadges += '<span' + calTitle + ' class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">' + combinedCal + ' kcal total</span>';
+                    }
                     if (cList.length) {
                         cardioBadge = cList.map(function (c, ci) {
                             var cParts = [];
