@@ -2,7 +2,14 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020617" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="IronTrack" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%2334d399'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='36' fill='url(%23g)'/%3E%3Ctext x='90' y='112' font-family='Arial,sans-serif' font-size='78' font-weight='900' fill='%23020617' text-anchor='middle'%3EIT%3C/text%3E%3C/svg%3E" />
     <title>IronTrack — Workout, Body & Macro Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1085,7 +1092,7 @@
                 var weekStripEl = document.getElementById('dashWeekStrip');
                 if (weekStripEl) {
                     var now = new Date();
-                    var dayOfWeek = now.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+                    var dayOfWeek = now.getDay();
                     var diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
                     var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
                     var dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -1161,7 +1168,6 @@
                     if (remCarb > 0 && m.carb > remCarb) over.push('Carb');
                     if (remFat > 0 && m.fat > remFat) over.push('Fat');
 
-                    // Lower score = better match for remaining macros
                     var score =
                         (remCal > 0 ? Math.abs(remCal - cal) * 0.2 : cal) +
                         Math.abs(remPro - m.pro) * 3 +
@@ -2705,9 +2711,7 @@
 
                 on('openPlateCalcBtn', 'click', function () {
                     var barEl = document.getElementById('plateBarInput');
-                    if (barEl && !barEl._initUnit) {
-                        barEl.value = appState.unit === 'lb' ? 45 : 20;
-                    } else if (barEl) {
+                    if (barEl) {
                         barEl.value = appState.unit === 'lb' ? 45 : 20;
                     }
                     var tgtEl = document.getElementById('plateTargetInput');
