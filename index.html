@@ -1483,7 +1483,7 @@
                             '<span class="col-span-2 text-slate-400 font-semibold">Set ' + (sIdx + 1) + '</span>' +
                             '<input type="number" step="0.5" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="weight" value="' + sr.weight + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
                             '<input type="number" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="reps" value="' + sr.reps + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
-                            '<span class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
+                            '<span id="setHint_' + idx + '_' + sIdx + '" class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
                         '</div>';
                     }).join('');
 
@@ -2325,7 +2325,7 @@
                                                 '<span class="col-span-2 text-slate-400 font-semibold">Set ' + (sIdx + 1) + '</span>' +
                                                 '<input type="number" step="0.5" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="weight" value="' + sr.weight + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
                                                 '<input type="number" data-set-ex="' + idx + '" data-set-idx="' + sIdx + '" data-set-field="reps" value="' + sr.reps + '" class="col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-white" />' +
-                                                '<span class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
+                                                '<span id="setHint_' + idx + '_' + sIdx + '" class="col-span-4 text-[10px] text-emerald-300/90 truncate">' + nextHint + '</span>' +
                                             '</div>';
                                         }).join('');
                                     }
@@ -2340,7 +2340,16 @@
                         var sIdx = Number(setInput.getAttribute('data-set-idx'));
                         var sField = setInput.getAttribute('data-set-field');
                         if (builderExercises[sEx] && builderExercises[sEx].setRows && builderExercises[sEx].setRows[sIdx]) {
-                            builderExercises[sEx].setRows[sIdx][sField] = Number(setInput.value) || 0;
+                            var val = Number(setInput.value) || 0;
+                            builderExercises[sEx].setRows[sIdx][sField] = val;
+                            if (sField === 'weight') {
+                                var hintEl = document.getElementById('setHint_' + sEx + '_' + sIdx);
+                                if (hintEl) {
+                                    var stepBump = appState.unit === 'lb' ? 5 : 2.5;
+                                    var prefix = sIdx < builderExercises[sEx].setRows.length - 1 ? 'Next set: try ' : 'Next session: try ';
+                                    hintEl.textContent = prefix + (val + stepBump) + ' ' + appState.unit;
+                                }
+                            }
                         }
                     }
                 });
