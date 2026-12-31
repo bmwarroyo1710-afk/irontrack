@@ -190,12 +190,15 @@
 
                     <!-- Optional Cardio Section (Supports Multiple Entries) -->
                     <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Cardio (Optional)</h3>
                                 <span class="text-[10px] text-slate-500">Add one or more cardio sessions</span>
                             </div>
-                            <button type="button" id="addCardioBtn" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-[11px] font-semibold text-purple-300 transition">+ Add Cardio</button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="openCardioScanBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 transition">Scan Cardio (AI)</button>
+                                <button type="button" id="addCardioBtn" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-[11px] font-semibold text-purple-300 transition">+ Add Cardio</button>
+                            </div>
                         </div>
                         <datalist id="cardioTypeOptions">
                             <option value="Running"></option>
@@ -613,6 +616,37 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: AI CARDIO SCANNER ================= -->
+    <div id="cardioScanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="hud-card w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">AI Cardio Scanner</h3>
+                    <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Photo / Screenshot</span>
+                </div>
+                <button type="button" id="closeCardioScanBtn" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <video id="cardioVideo" autoplay playsinline muted class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black"></video>
+            <img id="cardioPreviewImg" alt="Cardio preview" class="hidden w-full rounded-xl border border-slate-700 max-h-56 object-cover bg-black" />
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="cardioOpenCamBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">Open Camera</button>
+                <button type="button" id="cardioSnapBtn" class="hidden flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold">Capture</button>
+                <label class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 text-center cursor-pointer">
+                    Upload Photo
+                    <input id="cardioFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+            </div>
+            <p id="cardioScanStatus" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                <input id="cardioScanType" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Type (e.g., Treadmill)" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="cardioScanDistance" type="number" step="0.01" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Distance (mi)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="cardioScanCalories" type="number" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Calories" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="cardioScanDuration" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Duration (e.g., 30:08)" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <button type="button" id="addCardioScanBtn" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm">+ Add Cardio to Workout</button>
+        </div>
+    </div>
+
     <!-- ================= MODAL: NEW PROFILE ================= -->
     <div id="newProfileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
         <div class="hud-card w-full max-w-sm p-5 space-y-3">
@@ -868,13 +902,14 @@
             var foodStream = null;
             var machineStream = null;
             var bodyStream = null;
+            var cardioStream = null;
             var editingWorkoutId = null;
             var activeNutMealId = null;
             var builderExercises = [
                 { name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }
             ];
             var builderCardios = [
-                { type: '', calories: '', distance: '' }
+                { type: '', calories: '', distance: '', duration: '' }
             ];
 
             function on(id, evt, fn) {
@@ -1574,7 +1609,7 @@
                 var el = document.getElementById('cardioBuilder');
                 if (!el) return;
                 if (!Array.isArray(builderCardios) || !builderCardios.length) {
-                    builderCardios = [{ type: '', calories: '', distance: '' }];
+                    builderCardios = [{ type: '', calories: '', distance: '', duration: '' }];
                 }
                 el.innerHTML = builderCardios.map(function (c, idx) {
                     var removeBtn = builderCardios.length > 1
@@ -1584,7 +1619,7 @@
                         (builderCardios.length > 1
                             ? '<div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase text-purple-300">Cardio #' + (idx + 1) + '</span>' + removeBtn + '</div>'
                             : '') +
-                        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
+                        '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
                             '<div>' +
                                 '<label class="block text-[11px] text-slate-400 mb-1">Type of Cardio</label>' +
                                 '<input type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" list="cardioTypeOptions" data-cardio-idx="' + idx + '" data-cardio-field="type" value="' + (c.type || '').replace(/"/g, '&quot;') + '" placeholder="e.g., Treadmill, Bike" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
@@ -1596,6 +1631,10 @@
                             '<div>' +
                                 '<label class="block text-[11px] text-slate-400 mb-1">Distance (mi)</label>' +
                                 '<input type="number" autocomplete="off" data-lpignore="true" data-1p-ignore="true" min="0" step="0.01" data-cardio-idx="' + idx + '" data-cardio-field="distance" value="' + (c.distance || '') + '" placeholder="e.g., 2.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                            '</div>' +
+                            '<div>' +
+                                '<label class="block text-[11px] text-slate-400 mb-1">Duration</label>' +
+                                '<input type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-cardio-idx="' + idx + '" data-cardio-field="duration" value="' + (c.duration || '').replace(/"/g, '&quot;') + '" placeholder="e.g., 30:08" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
                             '</div>' +
                         '</div>' +
                     '</div>';
@@ -1669,6 +1708,7 @@
                         cardioBadge = cList.map(function (c, ci) {
                             var cParts = [];
                             if (c.type) cParts.push(c.type);
+                            if (c.duration) cParts.push(c.duration);
                             if (c.distance) cParts.push(c.distance + ' mi');
                             if (c.calories) cParts.push(c.calories + ' kcal');
                             var lbl = cList.length > 1 ? 'Cardio #' + (ci + 1) + ': ' : 'Cardio: ';
@@ -1963,12 +2003,15 @@
                 var s = document.getElementById('bodySnapBtn'); if (s) s.classList.add('hidden');
             }
 
-            // Gemini Vision helper for auto-extracting data from scanner images
+            function stopCardioCamera() {
+                if (cardioStream) { cardioStream.getTracks().forEach(function (t) { t.stop(); }); cardioStream = null; }
+                var v = document.getElementById('cardioVideo'); if (v) v.classList.add('hidden');
+                var s = document.getElementById('cardioSnapBtn'); if (s) s.classList.add('hidden');
+            }
+
             async function callGeminiVision(dataUrl, promptText, schema) {
                 var apiKey = getGeminiApiKey();
-                if (!apiKey) {
-                    throw new Error('No Gemini API key saved. Tap Cloud Sync to add one.');
-                }
+                if (!apiKey) throw new Error('Add your Gemini API key in Cloud Sync first.');
                 var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
                 var match = (dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
                 if (!match) throw new Error('Invalid image data');
@@ -2169,82 +2212,94 @@
                 }
             }
 
+            async function autoAnalyzeCardio(dataUrl) {
+                var status = document.getElementById('cardioScanStatus');
+                if (status) status.textContent = 'Reading cardio summary with AI...';
+                try {
+                    var parsed = await callGeminiVision(
+                        dataUrl,
+                        'Read this cardio workout screenshot or machine display (e.g., Samsung Health, Apple Watch, treadmill console). Extract the cardio type (e.g., Treadmill, Cycling, Elliptical), distance in miles (distance), calories burned (calories), and duration as shown (e.g., "30:08" or "30 min"). Use 0 or empty string if not visible.',
+                        {
+                            type: "OBJECT",
+                            properties: {
+                                type: { type: "STRING" },
+                                distance: { type: "NUMBER" },
+                                calories: { type: "NUMBER" },
+                                duration: { type: "STRING" }
+                            },
+                            required: ["type", "distance", "calories", "duration"]
+                        }
+                    );
+                    document.getElementById('cardioScanType').value = parsed.type || 'Cardio';
+                    document.getElementById('cardioScanDistance').value = Number(parsed.distance) || '';
+                    document.getElementById('cardioScanCalories').value = Math.round(Number(parsed.calories) || 0) || '';
+                    document.getElementById('cardioScanDuration').value = parsed.duration || '';
+                    if (status) status.textContent = 'Extracted: ' + (parsed.type || 'Cardio') + (parsed.duration ? ' · ' + parsed.duration : '') + (parsed.distance ? ' · ' + parsed.distance + ' mi' : '') + (parsed.calories ? ' · ' + Math.round(parsed.calories) + ' cal' : '');
+                } catch (err) {
+                    if (status) status.textContent = 'Could not auto-read cardio image. Confirm details below and tap Add.';
+                }
+            }
+
             document.addEventListener('DOMContentLoaded', function () {
                 loadLocal();
-                document.getElementById('workoutDateInput').value = todayISO();
-                document.getElementById('macroDateInput').value = todayISO();
-                var restoredDraft = loadWorkoutDraft();
-                document.getElementById('cloudUrlInput').value = getCloudUrl();
-                var aiKeyEl = document.getElementById('aiApiKeyInput');
-                if (aiKeyEl) aiKeyEl.value = getGeminiApiKey();
-                var savedStamp = localStorage.getItem(CLOUD_LAST_SYNC_KEY);
-                var lastSyncEl = document.getElementById('cloudLastSynced');
-                if (savedStamp && lastSyncEl) lastSyncEl.textContent = 'Last synced: ' + savedStamp;
-                renderAll();
-                if (restoredDraft) showToast('Restored your in-progress workout!');
-                pullFromCloud();
-
-                // Tabs
-                document.querySelectorAll('.tab-btn').forEach(function (btn) {
-                    btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+                var d = todayISO();
+                ['workoutDateInput', 'checkInDate', 'macroDateInput'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el && !el.value) el.value = d;
                 });
+                loadWorkoutDraft();
+                renderAll();
+
+                document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        switchTab(btn.getAttribute('data-tab'));
+                    });
+                });
+                on('dashGoToMacrosBtn', 'click', function () { switchTab('macros'); });
+                on('dashGoToBodyBtn', 'click', function () { switchTab('body'); });
+
                 on('unitToggleBtn', 'click', function () {
                     appState.unit = appState.unit === 'lb' ? 'kg' : 'lb';
-                    saveLocal();
+                    scheduleCloudSync();
                     renderAll();
-                    showToast('Switched units to ' + appState.unit);
-                });
-                on('dashGoToBodyBtn', 'click', function () {
-                    switchTab('body');
-                });
-                on('dashGoToMacrosBtn', 'click', function () {
-                    switchTab('macros');
                 });
 
-                // Cloud Modal
+                // Cloud Sync & API Key Modal
                 on('cloudSyncBtn', 'click', function () {
-                    document.getElementById('cloudModal').classList.remove('hidden');
-                    document.getElementById('cloudModal').classList.add('flex');
+                    var urlInp = document.getElementById('cloudUrlInput');
+                    if (urlInp) urlInp.value = getCloudUrl();
+                    var keyInp = document.getElementById('aiApiKeyInput');
+                    if (keyInp) keyInp.value = getGeminiApiKey();
+                    var m = document.getElementById('cloudModal');
+                    m.classList.remove('hidden');
+                    m.classList.add('flex');
                 });
                 on('closeCloudModalBtn', 'click', function () {
-                    document.getElementById('cloudModal').classList.add('hidden');
-                    document.getElementById('cloudModal').classList.remove('flex');
+                    var m = document.getElementById('cloudModal');
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
                 });
                 on('saveCloudPullBtn', 'click', function () {
-                    var u = document.getElementById('cloudUrlInput').value.trim();
-                    if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+                    var url = (document.getElementById('cloudUrlInput').value || '').trim();
+                    try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
                     pullFromCloud();
-                    document.getElementById('cloudModal').classList.add('hidden');
-                    document.getElementById('cloudModal').classList.remove('flex');
                 });
                 on('saveCloudPushBtn', 'click', function () {
-                    var u = document.getElementById('cloudUrlInput').value.trim();
-                    if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+                    var url = (document.getElementById('cloudUrlInput').value || '').trim();
+                    try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
                     pushToCloud();
-                    document.getElementById('cloudModal').classList.add('hidden');
-                    document.getElementById('cloudModal').classList.remove('flex');
                 });
                 on('saveAiKeyBtn', 'click', function () {
-                    var k = (document.getElementById('aiApiKeyInput') || {}).value || '';
-                    try { localStorage.setItem(AI_API_KEY_STORAGE, k.trim()); } catch (e) {}
-                    showToast(k.trim() ? 'AI API key saved locally!' : 'AI API key cleared.');
+                    var key = (document.getElementById('aiApiKeyInput').value || '').trim();
+                    try { localStorage.setItem(AI_API_KEY_STORAGE, key); } catch (e) {}
+                    showToast(key ? 'Gemini API key saved!' : 'Gemini API key cleared.');
                 });
                 on('exportBackupBtn', 'click', function () {
-                    try {
-                        var dataStr = JSON.stringify(appState, null, 2);
-                        var blob = new Blob([dataStr], { type: 'application/json' });
-                        var url = URL.createObjectURL(blob);
-                        var a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'irontrack-backup-' + todayISO() + '.json';
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(url);
-                        showToast('Backup downloaded!');
-                    } catch (err) {
-                        showToast('Could not download backup.');
-                    }
+                    var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = 'irontrack-backup-' + todayISO() + '.json';
+                    a.click();
                 });
                 on('importBackupInput', 'change', function (e) {
                     var file = e.target.files && e.target.files[0];
@@ -2458,7 +2513,7 @@
 
                 // Cardio Builder Events
                 on('addCardioBtn', 'click', function () {
-                    builderCardios.push({ type: '', calories: '', distance: '' });
+                    builderCardios.push({ type: '', calories: '', distance: '', duration: '' });
                     renderCardioBuilder();
                     saveWorkoutDraft();
                 });
@@ -2466,7 +2521,7 @@
                     var rm = e.target.closest('[data-remove-cardio]');
                     if (!rm) return;
                     builderCardios.splice(Number(rm.getAttribute('data-remove-cardio')), 1);
-                    if (!builderCardios.length) builderCardios.push({ type: '', calories: '', distance: '' });
+                    if (!builderCardios.length) builderCardios.push({ type: '', calories: '', distance: '', duration: '' });
                     renderCardioBuilder();
                     saveWorkoutDraft();
                 });
@@ -2492,13 +2547,14 @@
                         return {
                             type: (c.type || '').trim(),
                             calories: Number(c.calories) || 0,
-                            distance: Number(c.distance) || 0
+                            distance: Number(c.distance) || 0,
+                            duration: (c.duration || '').trim()
                         };
-                    }).filter(function (c) { return c.type || c.calories || c.distance; });
-                    var cardio = cardios.length ? cardios[0] : null;
+                    }).filter(function (c) { return c.type || c.calories || c.distance || c.duration; });
                     var exs = builderExercises.filter(function (e) { return (e.name || '').trim(); });
                     if (!exs.length && !cardios.length) { showToast('Add at least one exercise or cardio entry.'); return; }
                     exs.forEach(function (ex) { saveCustomExerciseIfNew(ex); });
+                    var primaryCardio = cardios[0] || { type: '', calories: 0, distance: 0, duration: '' };
                     if (!p.workouts) p.workouts = [];
                     if (editingWorkoutId) {
                         var idx = p.workouts.findIndex(function (w) { return w.id === editingWorkoutId; });
@@ -2509,7 +2565,7 @@
                                 date: date,
                                 durationMin: durationMin,
                                 caloriesBurned: caloriesBurned,
-                                cardio: cardio,
+                                cardio: primaryCardio,
                                 cardios: cardios,
                                 exercises: JSON.parse(JSON.stringify(exs))
                             };
@@ -2528,7 +2584,7 @@
                             date: date,
                             durationMin: durationMin,
                             caloriesBurned: caloriesBurned,
-                            cardio: cardio,
+                            cardio: primaryCardio,
                             cardios: cardios,
                             exercises: JSON.parse(JSON.stringify(exs))
                         });
@@ -2547,7 +2603,7 @@
                     document.getElementById('workoutDateInput').value = todayISO();
                     document.getElementById('workoutDurationInput').value = '';
                     document.getElementById('workoutCaloriesInput').value = '';
-                    builderCardios = [{ type: '', calories: '', distance: '' }];
+                    builderCardios = [{ type: '', calories: '', distance: '', duration: '' }];
                     builderExercises = [{ name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }];
                     clearWorkoutDraft();
                     renderBuilder();
@@ -2582,12 +2638,12 @@
                             document.getElementById('workoutCaloriesInput').value = target.caloriesBurned || '';
                             if (Array.isArray(target.cardios) && target.cardios.length) {
                                 builderCardios = target.cardios.map(function (c) {
-                                    return { type: c.type || '', calories: c.calories || '', distance: c.distance || '' };
+                                    return { type: c.type || '', calories: c.calories || '', distance: c.distance || '', duration: c.duration || '' };
                                 });
-                            } else if (target.cardio && (target.cardio.type || target.cardio.calories || target.cardio.distance)) {
-                                builderCardios = [{ type: target.cardio.type || '', calories: target.cardio.calories || '', distance: target.cardio.distance || '' }];
+                            } else if (target.cardio && (target.cardio.type || target.cardio.calories || target.cardio.distance || target.cardio.duration)) {
+                                builderCardios = [{ type: target.cardio.type || '', calories: target.cardio.calories || '', distance: target.cardio.distance || '', duration: target.cardio.duration || '' }];
                             } else {
-                                builderCardios = [{ type: '', calories: '', distance: '' }];
+                                builderCardios = [{ type: '', calories: '', distance: '', duration: '' }];
                             }
                             builderExercises = JSON.parse(JSON.stringify(target.exercises || []));
                             document.getElementById('saveWorkoutBtn').textContent = 'Update Workout';
@@ -3206,6 +3262,111 @@
                     showToast('Body composition scan logged!');
                 });
 
+                // Cardio Scan Modal
+                on('openCardioScanBtn', 'click', function () {
+                    document.getElementById('cardioScanModal').classList.remove('hidden');
+                    document.getElementById('cardioScanModal').classList.add('flex');
+                });
+                on('closeCardioScanBtn', 'click', function () {
+                    stopCardioCamera();
+                    document.getElementById('cardioScanModal').classList.add('hidden');
+                    document.getElementById('cardioScanModal').classList.remove('flex');
+                });
+                on('cardioOpenCamBtn', 'click', function () {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        document.getElementById('cardioScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
+                        return;
+                    }
+                    var prevImg = document.getElementById('cardioPreviewImg');
+                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
+                    document.getElementById('cardioScanStatus').textContent = 'Starting camera...';
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+                        .then(function (s) {
+                            cardioStream = s;
+                            var v = document.getElementById('cardioVideo');
+                            v.srcObject = s;
+                            v.classList.remove('hidden');
+                            if (v.play) v.play().catch(function () {});
+                            document.getElementById('cardioSnapBtn').classList.remove('hidden');
+                            document.getElementById('cardioScanStatus').textContent = 'Camera ready. Tap Capture.';
+                        })
+                        .catch(function (err) {
+                            document.getElementById('cardioScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Photo.';
+                        });
+                });
+                on('cardioSnapBtn', 'click', function () {
+                    var v = document.getElementById('cardioVideo');
+                    if (!v || !v.videoWidth || !v.videoHeight) {
+                        document.getElementById('cardioScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
+                        return;
+                    }
+                    var c = document.createElement('canvas');
+                    c.width = v.videoWidth;
+                    c.height = v.videoHeight;
+                    var ctx = c.getContext('2d');
+                    if (!ctx) {
+                        document.getElementById('cardioScanStatus').textContent = 'Could not capture frame; try Upload Photo.';
+                        return;
+                    }
+                    ctx.drawImage(v, 0, 0, c.width, c.height);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
+                    var img = document.getElementById('cardioPreviewImg');
+                    img.onload = function () { img.classList.remove('hidden'); };
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                    stopCardioCamera();
+                    autoAnalyzeCardio(dataUrl);
+                });
+                on('cardioFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        stopCardioCamera();
+                        var rawDataUrl = ev.target.result;
+                        var img = document.getElementById('cardioPreviewImg');
+                        var tempImg = new Image();
+                        tempImg.onload = function () {
+                            var c = document.createElement('canvas');
+                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
+                            c.height = tempImg.naturalHeight || tempImg.height || 720;
+                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
+                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
+                            img.src = jpegUrl;
+                            img.classList.remove('hidden');
+                            autoAnalyzeCardio(jpegUrl);
+                        };
+                        tempImg.onerror = function () {
+                            img.classList.add('hidden');
+                            document.getElementById('cardioScanStatus').textContent = 'Preview unavailable for this file format (e.g., HEIC). Try a JPG/PNG or use Open Camera.';
+                            autoAnalyzeCardio(rawDataUrl);
+                        };
+                        tempImg.src = rawDataUrl;
+                    };
+                    r.readAsDataURL(f);
+                    e.target.value = '';
+                });
+                on('addCardioScanBtn', 'click', function () {
+                    var type = (document.getElementById('cardioScanType').value || '').trim();
+                    var distance = document.getElementById('cardioScanDistance').value;
+                    var calories = document.getElementById('cardioScanCalories').value;
+                    var duration = (document.getElementById('cardioScanDuration').value || '').trim();
+                    if (!type && !distance && !calories && !duration) { showToast('Scan or enter cardio details first.'); return; }
+                    var newEntry = { type: type, distance: distance, calories: calories, duration: duration };
+                    var hasEmptyFirst = builderCardios.length === 1 && !builderCardios[0].type && !builderCardios[0].distance && !builderCardios[0].calories && !builderCardios[0].duration;
+                    if (hasEmptyFirst) {
+                        builderCardios[0] = newEntry;
+                    } else {
+                        builderCardios.push(newEntry);
+                    }
+                    stopCardioCamera();
+                    document.getElementById('cardioScanModal').classList.add('hidden');
+                    document.getElementById('cardioScanModal').classList.remove('flex');
+                    renderCardioBuilder();
+                    saveWorkoutDraft();
+                    showToast('Added cardio: ' + (type || 'Session'));
+                });
+
                 // Barbell Plate Calculator Modal
                 function renderPlateCalc() {
                     var target = Number((document.getElementById('plateTargetInput') || {}).value) || 0;
@@ -3284,6 +3445,8 @@
                 document.addEventListener('visibilitychange', function () {
                     if (document.visibilityState === 'hidden') flushCloudSync();
                 });
+
+                pullFromCloud();
 
                 if ('serviceWorker' in navigator) {
                     navigator.serviceWorker.register('./sw.js').catch(function () {});
