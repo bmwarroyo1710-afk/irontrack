@@ -53,9 +53,12 @@
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 flex items-center justify-center text-slate-950 font-extrabold text-sm shrink-0">IT</div>
                 <div class="min-w-0">
                     <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">IronTrack</h1>
-                    <p class="text-[11px] text-slate-400 truncate">Workouts · PRs · Body · Macros</p>
                 </div>
             </div>
+            <a id="openMusicBtn" href="https://open.spotify.com/" title="Open Music App" class="flex-1 max-w-[260px] mx-2 px-4 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 flex items-center justify-center gap-1.5 transition truncate">
+                <span aria-hidden="true">♫</span>
+                <span class="truncate">Music</span>
+            </a>
             <div class="flex items-center gap-2 shrink-0">
                 <button type="button" id="unitToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">lb</button>
                 <button type="button" id="cloudSyncBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-2 transition">
@@ -485,15 +488,24 @@
                 <button type="button" id="saveCloudPushBtn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Save to Cloud</button>
             </div>
             <div class="pt-3 border-t border-slate-800 space-y-2">
+                <label for="aiApiKeyInput" class="block text-[11px] font-semibold text-purple-300">Gemini AI API Key (for Scanners)</label>
+                <div class="flex gap-2">
+                    <input id="aiApiKeyInput" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security: disc;" placeholder="Paste Gemini API key (AIza...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="button" id="saveAiKeyBtn" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Save Key</button>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <label for="aiApiKeyInput" class="text-[11px] font-semibold text-purple-300">Gemini AI API Key (Optional — for Scanners)</label>
-                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[10px] text-cyan-300 hover:underline">Get Free Key</a>
+                    <label for="musicLinkInput" class="text-[11px] font-semibold text-emerald-300">Workout Music App / Playlist Link</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="presetSpotifyBtn" class="text-[10px] text-emerald-300 hover:underline">Spotify</button>
+                        <button type="button" id="presetAppleMusicBtn" class="text-[10px] text-rose-300 hover:underline">Apple Music</button>
+                    </div>
                 </div>
                 <div class="flex gap-2">
-                    <input id="aiApiKeyInput" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Paste Gemini API key..." style="-webkit-text-security: disc;" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                    <button type="button" id="saveAiKeyBtn" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-semibold text-purple-300 transition">Save</button>
+                    <input id="musicLinkInput" type="url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="spotify: or playlist URL..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="button" id="saveMusicLinkBtn" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">Save</button>
                 </div>
-                <p class="text-[10px] text-slate-500">Stored privately on this device only (never uploaded to GitHub or Google Sheets).</p>
             </div>
             <div class="pt-3 border-t border-slate-800 space-y-2">
                 <p class="text-[11px] font-semibold text-slate-400">Local Backup Safety Net (.json)</p>
@@ -733,7 +745,12 @@
             var CLOUD_LAST_SYNC_KEY = 'irontrackLastSync_v1';
             var AI_API_KEY_STORAGE = 'irontrackGeminiKey_v1';
             var WORKOUT_DRAFT_KEY = 'irontrackWorkoutDraft_v1';
+            var MUSIC_LINK_KEY = 'irontrackMusicLink_v1';
             var DEFAULT_CLOUD_URL = '';
+
+            function getMusicLink() {
+                try { return localStorage.getItem(MUSIC_LINK_KEY) || 'https://open.spotify.com/'; } catch (e) { return 'https://open.spotify.com/'; }
+            }
 
             function getCloudUrl() {
                 try { return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL; } catch (e) { return DEFAULT_CLOUD_URL; }
@@ -2264,12 +2281,37 @@
                     renderAll();
                 });
 
+                // Top-bar Music App Shortcut
+                function syncMusicBtnHref() {
+                    var btn = document.getElementById('openMusicBtn');
+                    if (!btn) return;
+                    var link = getMusicLink() || 'https://open.spotify.com/';
+                    btn.href = link;
+                    btn.removeAttribute('target');
+                }
+                syncMusicBtnHref();
+                on('openMusicBtn', 'click', function (e) {
+                    e.preventDefault();
+                    var link = getMusicLink() || 'https://open.spotify.com/';
+                    showToast('Opening music...');
+                    if (link.indexOf('http://') === 0 || link.indexOf('https://') === 0) {
+                        var opened = window.open(link, '_blank', 'noopener,noreferrer');
+                        if (!opened) {
+                            window.location.href = link;
+                        }
+                    } else {
+                        window.location.href = link;
+                    }
+                });
+
                 // Cloud Sync & API Key Modal
                 on('cloudSyncBtn', 'click', function () {
                     var urlInp = document.getElementById('cloudUrlInput');
                     if (urlInp) urlInp.value = getCloudUrl();
                     var keyInp = document.getElementById('aiApiKeyInput');
                     if (keyInp) keyInp.value = getGeminiApiKey();
+                    var musInp = document.getElementById('musicLinkInput');
+                    if (musInp) musInp.value = getMusicLink();
                     var m = document.getElementById('cloudModal');
                     m.classList.remove('hidden');
                     m.classList.add('flex');
@@ -2293,6 +2335,20 @@
                     var key = (document.getElementById('aiApiKeyInput').value || '').trim();
                     try { localStorage.setItem(AI_API_KEY_STORAGE, key); } catch (e) {}
                     showToast(key ? 'Gemini API key saved!' : 'Gemini API key cleared.');
+                });
+                on('presetSpotifyBtn', 'click', function () {
+                    var inp = document.getElementById('musicLinkInput');
+                    if (inp) inp.value = 'https://open.spotify.com/';
+                });
+                on('presetAppleMusicBtn', 'click', function () {
+                    var inp = document.getElementById('musicLinkInput');
+                    if (inp) inp.value = 'https://music.apple.com/';
+                });
+                on('saveMusicLinkBtn', 'click', function () {
+                    var val = (document.getElementById('musicLinkInput').value || '').trim();
+                    try { localStorage.setItem(MUSIC_LINK_KEY, val || 'https://open.spotify.com/'); } catch (e) {}
+                    syncMusicBtnHref();
+                    showToast('Music app link saved!');
                 });
                 on('exportBackupBtn', 'click', function () {
                     var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
