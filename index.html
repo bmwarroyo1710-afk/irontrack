@@ -411,7 +411,8 @@
                 <h3 class="text-sm font-bold text-white">Log Meal or Supplement</h3>
                 <form id="macroForm" class="grid grid-cols-2 sm:grid-cols-6 gap-2">
                     <input id="mealNameInput" type="text" placeholder="Food / Meal name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                    <select id="mealSlotInput" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <input id="mealServingInput" type="text" placeholder="Serving (e.g. 1 cup, 1 bar)" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <select id="mealSlotInput" class="col-span-2 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
                         <option value="Breakfast">Breakfast</option>
                         <option value="Lunch">Lunch</option>
                         <option value="Dinner">Dinner</option>
@@ -419,9 +420,9 @@
                         <option value="Post-Workout">Post-Workout</option>
                         <option value="Supplement">Supplement</option>
                     </select>
-                    <input id="mealProInput" type="number" placeholder="Protein (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                    <input id="mealCarbInput" type="number" placeholder="Carbs (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                    <input id="mealFatInput" type="number" placeholder="Fats (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="mealProInput" type="number" placeholder="Protein (g)" class="col-span-1 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="mealCarbInput" type="number" placeholder="Carbs (g)" class="col-span-1 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                    <input id="mealFatInput" type="number" placeholder="Fats (g)" class="col-span-2 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                     <button type="submit" class="col-span-2 sm:col-span-6 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">+ Add Entry</button>
                 </form>
             </div>
@@ -524,6 +525,7 @@
             <p id="foodScanStatus" class="text-[11px] text-slate-400 min-h-[16px]"></p>
             <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
                 <input id="foodScanName" type="text" placeholder="Item name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="foodScanServing" type="text" placeholder="Serving size (e.g., 1 bar (55g))" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input id="foodScanPro" type="number" placeholder="Protein (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input id="foodScanCarb" type="number" placeholder="Carbs (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input id="foodScanFat" type="number" placeholder="Fats (g)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
@@ -652,7 +654,12 @@
                 <div class="min-w-0">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Nutrition Facts</p>
                     <h3 id="nutModalName" class="text-base font-extrabold text-white truncate mt-0.5">Item</h3>
-                    <p id="nutModalSlot" class="text-[11px] text-slate-400">Meal</p>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                        <label for="nutModalServingInput" class="text-[11px] text-slate-400 shrink-0">Serving:</label>
+                        <input id="nutModalServingInput" type="text" placeholder="e.g., 1 bar (55g), 2 cups" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-cyan-300 outline-none focus:border-cyan-400" />
+                        <button type="button" id="saveNutServingBtn" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 shrink-0">Save</button>
+                    </div>
+                    <p id="nutModalSlot" class="text-[11px] text-slate-400 mt-1">Meal</p>
                 </div>
                 <button type="button" id="closeNutritionModalBtn" class="text-slate-400 hover:text-white text-lg shrink-0">✕</button>
             </div>
@@ -857,6 +864,7 @@
             var machineStream = null;
             var bodyStream = null;
             var editingWorkoutId = null;
+            var activeNutMealId = null;
             var builderExercises = [
                 { name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }
             ];
@@ -1846,9 +1854,10 @@
                     var renderRow = function (m) {
                         var cals = Math.round((Number(m.pro) || 0) * 4 + (Number(m.carb) || 0) * 4 + (Number(m.fat) || 0) * 9);
                         var opts = MEAL_SLOTS.map(function (s) { return '<option value="' + s + '"' + (s === m.slot ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+                        var servBadge = m.serving ? ' <span class="text-[10px] font-normal text-cyan-300/90">(' + m.serving + ')</span>' : '';
                         return '<div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">' +
                             '<button type="button" data-view-meal="' + m.id + '" class="min-w-0 flex-1 text-left group cursor-pointer">' +
-                                '<p class="font-semibold text-white group-hover:text-cyan-300 truncate transition">' + m.name + '</p>' +
+                                '<p class="font-semibold text-white group-hover:text-cyan-300 truncate transition">' + m.name + servBadge + '</p>' +
                                 '<p class="text-[11px] text-slate-400">' + cals + ' kcal · ' + (m.pro || 0) + 'P / ' + (m.carb || 0) + 'C / ' + (m.fat || 0) + 'F · <span class="text-cyan-400/80">Tap for facts</span></p>' +
                             '</button>' +
                             '<select data-move-meal="' + m.id + '" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">' + opts + '</select>' +
@@ -1958,11 +1967,12 @@
                 try {
                     var parsed = await callGeminiVision(
                         dataUrl,
-                        'Extract the food or supplement item name and estimated macros (protein, carbs, fats in grams) from this image.',
+                        'Extract the food or supplement item name, serving size (e.g., "1 bar (55g)", "2 tbsp"), and estimated macros (protein, carbs, fats in grams) from this image.',
                         {
                             type: "OBJECT",
                             properties: {
                                 name: { type: "STRING" },
+                                serving: { type: "STRING" },
                                 pro: { type: "NUMBER" },
                                 carb: { type: "NUMBER" },
                                 fat: { type: "NUMBER" }
@@ -1971,6 +1981,7 @@
                         }
                     );
                     document.getElementById('foodScanName').value = parsed.name || 'Scanned Food';
+                    document.getElementById('foodScanServing').value = parsed.serving || '';
                     document.getElementById('foodScanPro').value = Math.round(Number(parsed.pro) || 0);
                     document.getElementById('foodScanCarb').value = Math.round(Number(parsed.carb) || 0);
                     document.getElementById('foodScanFat').value = Math.round(Number(parsed.fat) || 0);
@@ -2686,6 +2697,7 @@
                     p.macrosByDate[date].push({
                         id: 'm_' + Date.now(),
                         name: name,
+                        serving: (document.getElementById('mealServingInput').value || '').trim(),
                         slot: document.getElementById('mealSlotInput').value,
                         pro: Number(document.getElementById('mealProInput').value) || 0,
                         carb: Number(document.getElementById('mealCarbInput').value) || 0,
@@ -2765,12 +2777,15 @@
                         var vdate = document.getElementById('macroDateInput').value || todayISO();
                         var mealObj = ((getActive().macrosByDate || {})[vdate] || []).find(function (m) { return m.id === vid; });
                         if (mealObj) {
+                            activeNutMealId = mealObj.id;
                             var vp = Number(mealObj.pro) || 0;
                             var vc = Number(mealObj.carb) || 0;
                             var vf = Number(mealObj.fat) || 0;
                             var vcal = Math.round(vp * 4 + vc * 4 + vf * 9);
                             var denom = Math.max(1, vcal);
                             document.getElementById('nutModalName').textContent = mealObj.name || 'Item';
+                            var servInp = document.getElementById('nutModalServingInput');
+                            if (servInp) servInp.value = mealObj.serving || '';
                             document.getElementById('nutModalSlot').textContent = (mealObj.slot || 'Meal') + ' · ' + vdate;
                             document.getElementById('nutModalCal').textContent = vcal + ' kcal';
                             document.getElementById('nutModalPro').textContent = vp + 'g (' + Math.round((vp * 4 / denom) * 100) + '%)';
@@ -2807,6 +2822,7 @@
                                 pObj.favoriteMeals.push({
                                     id: 'fav_' + Date.now(),
                                     name: meal.name,
+                                    serving: meal.serving || '',
                                     slot: meal.slot || 'Snack',
                                     pro: Number(meal.pro) || 0,
                                     carb: Number(meal.carb) || 0,
@@ -2853,6 +2869,7 @@
                             pLog.macrosByDate[ldate].push({
                                 id: 'm_' + Date.now(),
                                 name: fav.name,
+                                serving: fav.serving || '',
                                 slot: fav.slot || 'Snack',
                                 pro: fav.pro,
                                 carb: fav.carb,
@@ -2881,6 +2898,9 @@
                         document.getElementById('foodScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
                         return;
                     }
+                    var prevImg = document.getElementById('foodPreviewImg');
+                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
+                    document.getElementById('foodScanStatus').textContent = 'Starting camera...';
                     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             foodStream = s;
@@ -2889,20 +2909,33 @@
                             v.classList.remove('hidden');
                             if (v.play) v.play().catch(function () {});
                             document.getElementById('foodSnapBtn').classList.remove('hidden');
+                            document.getElementById('foodScanStatus').textContent = 'Camera ready. Tap Capture.';
                         })
-                        .catch(function () {
-                            document.getElementById('foodScanStatus').textContent = 'Camera permission denied; use Upload Photo.';
+                        .catch(function (err) {
+                            document.getElementById('foodScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Photo.';
                         });
                 });
                 on('foodSnapBtn', 'click', function () {
                     var v = document.getElementById('foodVideo');
+                    if (!v || !v.videoWidth || !v.videoHeight) {
+                        document.getElementById('foodScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
+                        return;
+                    }
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
-                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-                    stopFoodCamera();
+                    c.width = v.videoWidth;
+                    c.height = v.videoHeight;
+                    var ctx = c.getContext('2d');
+                    if (!ctx) {
+                        document.getElementById('foodScanStatus').textContent = 'Could not capture frame; try Upload Photo.';
+                        return;
+                    }
+                    ctx.drawImage(v, 0, 0, c.width, c.height);
                     var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('foodPreviewImg');
-                    img.src = dataUrl; img.classList.remove('hidden');
+                    img.onload = function () { img.classList.remove('hidden'); };
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                    stopFoodCamera();
                     autoAnalyzeFood(dataUrl);
                 });
                 on('foodFileInput', 'change', function (e) {
@@ -2911,12 +2944,28 @@
                     var r = new FileReader();
                     r.onload = function (ev) {
                         stopFoodCamera();
-                        var dataUrl = ev.target.result;
+                        var rawDataUrl = ev.target.result;
                         var img = document.getElementById('foodPreviewImg');
-                        img.src = dataUrl; img.classList.remove('hidden');
-                        autoAnalyzeFood(dataUrl);
+                        var tempImg = new Image();
+                        tempImg.onload = function () {
+                            var c = document.createElement('canvas');
+                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
+                            c.height = tempImg.naturalHeight || tempImg.height || 720;
+                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
+                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
+                            img.src = jpegUrl;
+                            img.classList.remove('hidden');
+                            autoAnalyzeFood(jpegUrl);
+                        };
+                        tempImg.onerror = function () {
+                            img.classList.add('hidden');
+                            document.getElementById('foodScanStatus').textContent = 'Preview unavailable for this file format (e.g., HEIC). Try a JPG/PNG or use Open Camera.';
+                            autoAnalyzeFood(rawDataUrl);
+                        };
+                        tempImg.src = rawDataUrl;
                     };
                     r.readAsDataURL(f);
+                    e.target.value = '';
                 });
                 on('logFoodScanBtn', 'click', function () {
                     var name = document.getElementById('foodScanName').value.trim();
@@ -2928,6 +2977,7 @@
                     p.macrosByDate[date].push({
                         id: 'm_' + Date.now(),
                         name: name,
+                        serving: (document.getElementById('foodScanServing').value || '').trim(),
                         slot: document.getElementById('foodScanSlot').value,
                         pro: Number(document.getElementById('foodScanPro').value) || 0,
                         carb: Number(document.getElementById('foodScanCarb').value) || 0,
@@ -3146,6 +3196,19 @@
                     var m = document.getElementById('nutritionModal');
                     m.classList.add('hidden');
                     m.classList.remove('flex');
+                });
+                on('saveNutServingBtn', 'click', function () {
+                    if (!activeNutMealId) return;
+                    var vdate = document.getElementById('macroDateInput').value || todayISO();
+                    var arr = (getActive().macrosByDate || {})[vdate] || [];
+                    var mealObj = arr.find(function (m) { return m.id === activeNutMealId; });
+                    if (mealObj) {
+                        var servInp = document.getElementById('nutModalServingInput');
+                        mealObj.serving = servInp ? servInp.value.trim() : '';
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        showToast('Serving size updated!');
+                    }
                 });
                 on('plateTargetInput', 'input', renderPlateCalc);
                 on('plateBarInput', 'input', renderPlateCalc);
