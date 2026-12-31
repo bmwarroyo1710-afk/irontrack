@@ -1587,15 +1587,15 @@
                         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
                             '<div>' +
                                 '<label class="block text-[11px] text-slate-400 mb-1">Type of Cardio</label>' +
-                                '<input type="text" list="cardioTypeOptions" data-cardio-idx="' + idx + '" data-cardio-field="type" value="' + (c.type || '').replace(/"/g, '&quot;') + '" placeholder="e.g., Treadmill, Bike" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                                '<input type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" list="cardioTypeOptions" data-cardio-idx="' + idx + '" data-cardio-field="type" value="' + (c.type || '').replace(/"/g, '&quot;') + '" placeholder="e.g., Treadmill, Bike" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
                             '</div>' +
                             '<div>' +
                                 '<label class="block text-[11px] text-slate-400 mb-1">Cardio Calories</label>' +
-                                '<input type="number" min="0" data-cardio-idx="' + idx + '" data-cardio-field="calories" value="' + (c.calories || '') + '" placeholder="e.g., 250" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                                '<input type="number" autocomplete="off" data-lpignore="true" data-1p-ignore="true" min="0" data-cardio-idx="' + idx + '" data-cardio-field="calories" value="' + (c.calories || '') + '" placeholder="e.g., 250" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
                             '</div>' +
                             '<div>' +
                                 '<label class="block text-[11px] text-slate-400 mb-1">Distance (mi)</label>' +
-                                '<input type="number" min="0" step="0.01" data-cardio-idx="' + idx + '" data-cardio-field="distance" value="' + (c.distance || '') + '" placeholder="e.g., 2.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
+                                '<input type="number" autocomplete="off" data-lpignore="true" data-1p-ignore="true" min="0" step="0.01" data-cardio-idx="' + idx + '" data-cardio-field="distance" value="' + (c.distance || '') + '" placeholder="e.g., 2.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400" />' +
                             '</div>' +
                         '</div>' +
                     '</div>';
