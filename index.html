@@ -698,7 +698,12 @@
             var CLOUD_URL_KEY = 'irontrackCloudUrl_v1';
             var CLOUD_LAST_SYNC_KEY = 'irontrackLastSync_v1';
             var AI_API_KEY_STORAGE = 'irontrackGeminiKey_v1';
+            var WORKOUT_DRAFT_KEY = 'irontrackWorkoutDraft_v1';
             var DEFAULT_CLOUD_URL = '';
+
+            function getCloudUrl() {
+                try { return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL; } catch (e) { return DEFAULT_CLOUD_URL; }
+            }
 
             function getGeminiApiKey() {
                 try { return localStorage.getItem(AI_API_KEY_STORAGE) || ''; } catch (e) { return ''; }
@@ -973,8 +978,48 @@
                 } catch (e) {}
             }
 
-            function getCloudUrl() {
-                return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL || '';
+            function saveWorkoutDraft() {
+                try {
+                    var draft = {
+                        name: (document.getElementById('workoutNameInput') || {}).value || '',
+                        date: (document.getElementById('workoutDateInput') || {}).value || todayISO(),
+                        durationMin: (document.getElementById('workoutDurationInput') || {}).value || '',
+                        caloriesBurned: (document.getElementById('workoutCaloriesInput') || {}).value || '',
+                        exercises: builderExercises,
+                        cardios: builderCardios,
+                        editingWorkoutId: editingWorkoutId
+                    };
+                    localStorage.setItem(WORKOUT_DRAFT_KEY, JSON.stringify(draft));
+                } catch (e) {}
+            }
+
+            function loadWorkoutDraft() {
+                try {
+                    var raw = localStorage.getItem(WORKOUT_DRAFT_KEY);
+                    if (!raw) return false;
+                    var draft = JSON.parse(raw);
+                    if (!draft || typeof draft !== 'object') return false;
+                    if (document.getElementById('workoutNameInput')) document.getElementById('workoutNameInput').value = draft.name || '';
+                    if (document.getElementById('workoutDateInput')) document.getElementById('workoutDateInput').value = draft.date || todayISO();
+                    if (document.getElementById('workoutDurationInput')) document.getElementById('workoutDurationInput').value = draft.durationMin || '';
+                    if (document.getElementById('workoutCaloriesInput')) document.getElementById('workoutCaloriesInput').value = draft.caloriesBurned || '';
+                    if (Array.isArray(draft.exercises) && draft.exercises.length) builderExercises = draft.exercises;
+                    if (Array.isArray(draft.cardios) && draft.cardios.length) builderCardios = draft.cardios;
+                    if (draft.editingWorkoutId) {
+                        editingWorkoutId = draft.editingWorkoutId;
+                        var sb = document.getElementById('saveWorkoutBtn');
+                        var cb = document.getElementById('cancelEditWorkoutBtn');
+                        if (sb) sb.textContent = 'Update Workout';
+                        if (cb) cb.classList.remove('hidden');
+                    }
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function clearWorkoutDraft() {
+                try { localStorage.removeItem(WORKOUT_DRAFT_KEY); } catch (e) {}
             }
 
             function setCloudStatus(mode, text) {
@@ -2128,6 +2173,7 @@
                 loadLocal();
                 document.getElementById('workoutDateInput').value = todayISO();
                 document.getElementById('macroDateInput').value = todayISO();
+                var restoredDraft = loadWorkoutDraft();
                 document.getElementById('cloudUrlInput').value = getCloudUrl();
                 var aiKeyEl = document.getElementById('aiApiKeyInput');
                 if (aiKeyEl) aiKeyEl.value = getGeminiApiKey();
@@ -2135,6 +2181,7 @@
                 var lastSyncEl = document.getElementById('cloudLastSynced');
                 if (savedStamp && lastSyncEl) lastSyncEl.textContent = 'Last synced: ' + savedStamp;
                 renderAll();
+                if (restoredDraft) showToast('Restored your in-progress workout!');
                 pullFromCloud();
 
                 // Tabs
@@ -2275,6 +2322,7 @@
                         updateRestDisplay();
                     }
                     renderBuilder();
+                    saveWorkoutDraft();
                     showToast('Loaded ' + day.label + '!');
                 });
                 on('sessionFocusBar', 'click', function (e) {
@@ -2293,9 +2341,14 @@
                 });
 
                 // Exercise Builder Events
+                ['workoutNameInput', 'workoutDateInput', 'workoutDurationInput', 'workoutCaloriesInput'].forEach(function (id) {
+                    on(id, 'input', saveWorkoutDraft);
+                    on(id, 'change', saveWorkoutDraft);
+                });
                 on('addExerciseBtn', 'click', function () {
                     builderExercises.push({ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] });
                     renderBuilder();
+                    saveWorkoutDraft();
                 });
                 on('exerciseBuilder', 'click', function (e) {
                     var mv = e.target.closest('[data-move-ex]');
@@ -2309,6 +2362,7 @@
                             builderExercises[targetIdx] = temp;
                             if (builderExercises[0]) builderExercises[0].supersetWithPrev = false;
                             renderBuilder();
+                            saveWorkoutDraft();
                         }
                         return;
                     }
@@ -2318,6 +2372,7 @@
                         if (builderExercises[sIdx + 1]) {
                             builderExercises[sIdx + 1].supersetWithPrev = !builderExercises[sIdx + 1].supersetWithPrev;
                             renderBuilder();
+                            saveWorkoutDraft();
                         }
                         return;
                     }
@@ -2326,6 +2381,7 @@
                         builderExercises.splice(Number(rm.getAttribute('data-remove-ex')), 1);
                         if (builderExercises[0]) builderExercises[0].supersetWithPrev = false;
                         renderBuilder();
+                        saveWorkoutDraft();
                     }
                 });
                 on('exerciseBuilder', 'change', function (e) {
@@ -2341,6 +2397,7 @@
                             builderExercises[idx].rest = lib.rest;
                             builderExercises[idx].setRows = [];
                             renderBuilder();
+                            saveWorkoutDraft();
                             showToast('Swapped to ' + lib.name);
                         }
                     }
@@ -2374,6 +2431,7 @@
                                     }
                                 }
                             }
+                            saveWorkoutDraft();
                         }
                         return;
                     }
@@ -2393,6 +2451,7 @@
                                     hintEl.textContent = prefix + (val + stepBump) + ' ' + appState.unit;
                                 }
                             }
+                            saveWorkoutDraft();
                         }
                     }
                 });
@@ -2401,6 +2460,7 @@
                 on('addCardioBtn', 'click', function () {
                     builderCardios.push({ type: '', calories: '', distance: '' });
                     renderCardioBuilder();
+                    saveWorkoutDraft();
                 });
                 on('cardioBuilder', 'click', function (e) {
                     var rm = e.target.closest('[data-remove-cardio]');
@@ -2408,6 +2468,7 @@
                     builderCardios.splice(Number(rm.getAttribute('data-remove-cardio')), 1);
                     if (!builderCardios.length) builderCardios.push({ type: '', calories: '', distance: '' });
                     renderCardioBuilder();
+                    saveWorkoutDraft();
                 });
                 on('cardioBuilder', 'input', function (e) {
                     var inp = e.target.closest('[data-cardio-idx]');
@@ -2416,6 +2477,7 @@
                     var cField = inp.getAttribute('data-cardio-field');
                     if (builderCardios[cIdx] && cField) {
                         builderCardios[cIdx][cField] = cField === 'type' ? inp.value : inp.value;
+                        saveWorkoutDraft();
                     }
                 });
 
@@ -2455,6 +2517,7 @@
                         editingWorkoutId = null;
                         document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
                         document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
+                        clearWorkoutDraft();
                         scheduleCloudSync();
                         renderAll();
                         showToast('Workout updated!');
@@ -2469,6 +2532,7 @@
                             cardios: cardios,
                             exercises: JSON.parse(JSON.stringify(exs))
                         });
+                        clearWorkoutDraft();
                         scheduleCloudSync();
                         renderAll();
                         showToast('Workout saved!');
@@ -2485,6 +2549,7 @@
                     document.getElementById('workoutCaloriesInput').value = '';
                     builderCardios = [{ type: '', calories: '', distance: '' }];
                     builderExercises = [{ name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }];
+                    clearWorkoutDraft();
                     renderBuilder();
                     renderCardioBuilder();
                     showToast('Edit canceled.');
@@ -3061,6 +3126,7 @@
                     document.getElementById('machineScanModal').classList.add('hidden');
                     document.getElementById('machineScanModal').classList.remove('flex');
                     renderBuilder();
+                    saveWorkoutDraft();
                     showToast('Added ' + name + '!');
                 });
 
