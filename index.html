@@ -2426,10 +2426,11 @@
                 try {
                     var parsed = await callGeminiVision(
                         dataUrl,
-                        'Read this body composition scan (InBody, smart scale, or printout). Extract ALL scan entries shown (the current reading plus any historical readings printed in the history graph/table). For each entry extract weight in ' + appState.unit + ', body fat percentage (bf), and date in YYYY-MM-DD format (if only month/day is shown, infer the most recent matching year). Return them in the "entries" array.',
+                        'Read this body composition scan (InBody, DEXA, Evolt, smart scale, or printout). Extract: 1) deviceName (e.g., "InBody 570", "DEXA Scan", etc.), 2) ALL scan entries shown (current reading plus any historical readings printed in the history graph/table) with date (YYYY-MM-DD), weight in ' + appState.unit + ', and body fat % (bf). 3) From the Muscle-Fat Analysis section extract smmLb (Skeletal Muscle Mass in lb) and fatMassLb (Body Fat Mass in lb). 4) From the Segmental Lean Analysis section extract the 5 segments (rightArm, leftArm, trunk, rightLeg, leftLeg), each with mass (in lb) and pct (% of ideal).',
                         {
                             type: "OBJECT",
                             properties: {
+                                deviceName: { type: "STRING" },
                                 entries: {
                                     type: "ARRAY",
                                     items: {
@@ -2440,6 +2441,18 @@
                                             bf: { type: "NUMBER" }
                                         },
                                         required: ["weight"]
+                                    }
+                                },
+                                smmLb: { type: "NUMBER" },
+                                fatMassLb: { type: "NUMBER" },
+                                segments: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        rightArm: { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } } },
+                                        leftArm:  { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } } },
+                                        trunk:    { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } } },
+                                        rightLeg: { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } } },
+                                        leftLeg:  { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } } }
                                     }
                                 }
                             },
@@ -2474,18 +2487,56 @@
                     var latest = entries.slice().sort(function (a, b) {
                         return (b.date || '').localeCompare(a.date || '');
                     })[0];
+                    var latestDate = (latest && latest.date && /^\d{4}-\d{2}-\d{2}$/.test(latest.date)) ? latest.date : todayISO();
                     if (latest) {
                         var lw = dispToKg(Number(latest.weight));
                         if (lw > 0) p.weightKg = lw;
                         if (Number(latest.bf) > 0) p.bodyFat = Number(latest.bf);
-                        document.getElementById('bodyScanDate').value = (latest.date && /^\d{4}-\d{2}-\d{2}$/.test(latest.date)) ? latest.date : todayISO();
+                        document.getElementById('bodyScanDate').value = latestDate;
                         document.getElementById('bodyScanWeight').value = latest.weight;
                         document.getElementById('bodyScanBf').value = latest.bf || '';
                     }
+
+                    // Populate Segmental Lean & Muscle-Fat Analysis
+                    var segObj = parsed.segments || {};
+                    var segDefs = [
+                        { id: 'rightArm', label: 'Right Arm' },
+                        { id: 'leftArm',  label: 'Left Arm' },
+                        { id: 'trunk',    label: 'Trunk' },
+                        { id: 'rightLeg', label: 'Right Leg' },
+                        { id: 'leftLeg',  label: 'Left Leg' }
+                    ];
+                    var extractedSegs = segDefs.map(function (def) {
+                        var item = segObj[def.id];
+                        if (!item || (!Number(item.mass) && !Number(item.pct))) return null;
+                        var pctVal = Number(item.pct) || 0;
+                        return {
+                            id: def.id,
+                            label: def.label,
+                            mass: Number(item.mass) || 0,
+                            pct: pctVal,
+                            tier: pctVal >= 110 ? 'emerald' : (pctVal >= 100 ? 'cyan' : 'amber'),
+                            status: pctVal >= 110 ? 'Strong' : (pctVal >= 100 ? 'Above Ideal' : 'At Ideal')
+                        };
+                    }).filter(Boolean);
+
+                    if (extractedSegs.length) {
+                        var weightLb = latest ? (appState.unit === 'lb' ? Number(latest.weight) : Math.round(Number(latest.weight) * 2.20462 * 10) / 10) : 0;
+                        p.segmentalLean = {
+                            deviceName: (parsed.deviceName || '').trim() || 'Body Composition Scan',
+                            scanDate: latestDate,
+                            weightLb: weightLb,
+                            smmLb: Number(parsed.smmLb) || 0,
+                            fatMassLb: Number(parsed.fatMassLb) || 0,
+                            pbf: latest ? (Number(latest.bf) || 0) : 0,
+                            segments: extractedSegs
+                        };
+                    }
+
                     scheduleCloudSync();
                     renderAll();
-                    status.textContent = 'Imported ' + added + ' new scan(s) from image.';
-                    showToast('Imported ' + added + ' body scan(s)!');
+                    status.textContent = 'Imported ' + added + ' new scan(s)' + (extractedSegs.length ? ' + segmental lean map!' : '.');
+                    showToast('Imported ' + added + ' scan(s)' + (extractedSegs.length ? ' & segmental map!' : '!'));
                 } catch (err) {
                     status.textContent = 'Could not auto-read scan. Enter values below and tap Log.';
                 }
