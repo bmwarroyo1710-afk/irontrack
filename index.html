@@ -386,6 +386,167 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Segmental Lean & Muscle-Fat Analysis (Original Anatomy Style) -->
+            <div class="hud-card p-4 sm:p-5 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p id="itScanHeaderMeta" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Body Composition Scan</p>
+                        <h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">Segmental Lean Analysis</h2>
+                        <p id="itScanHeaderSub" class="text-xs text-slate-400 mt-0.5">Lean mass &amp; % of ideal relative to your current body weight</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-[11px] font-semibold">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">≥ 110% Strong</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300">100–109% Above Ideal</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300">&lt; 100% Balanced / Focus</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Interactive Body Map -->
+                    <div class="lg:col-span-7 flex flex-col items-center rounded-xl bg-slate-950/60 border border-slate-800 p-4">
+                        <div class="w-full max-w-md relative">
+                            <svg viewBox="0 0 420 520" class="w-full h-auto select-none" role="img" aria-label="Segmental Lean Analysis Body Map">
+                                <defs>
+                                    <linearGradient id="itGradStrong" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#34d399" stop-opacity="0.92" />
+                                        <stop offset="100%" stop-color="#059669" stop-opacity="0.88" />
+                                    </linearGradient>
+                                    <linearGradient id="itGradAbove" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.92" />
+                                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.88" />
+                                    </linearGradient>
+                                    <linearGradient id="itGradFocus" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.9" />
+                                        <stop offset="100%" stop-color="#d97706" stop-opacity="0.85" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- Head & Neck -->
+                                <ellipse cx="210" cy="54" rx="24" ry="30" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                                <rect x="198" y="82" width="24" height="22" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2" />
+
+                                <!-- Trunk -->
+                                <g id="it-seg-trunk" class="it-seg-part cursor-pointer transition-all" data-it-seg="trunk">
+                                    <path d="M162,108 Q210,96 258,108 L248,256 Q210,270 172,256 Z" fill="url(#itGradAbove)" stroke="#67e8f9" stroke-width="2" />
+                                    <path d="M174,148 Q210,158 246,148 M210,114 L210,252 M186,184 L234,184 M188,214 L232,214" stroke="#083344" stroke-opacity="0.35" stroke-width="2" fill="none" />
+                                </g>
+
+                                <!-- Right Arm (Viewer's Left) -->
+                                <g id="it-seg-rightArm" class="it-seg-part cursor-pointer transition-all" data-it-seg="rightArm">
+                                    <path d="M162,110 L134,126 L104,218 L86,274 L104,282 L128,224 L156,148 Z" fill="url(#itGradStrong)" stroke="#6ee7b7" stroke-width="2" stroke-linejoin="round" />
+                                    <ellipse cx="90" cy="292" rx="11" ry="16" transform="rotate(20 90 292)" fill="url(#itGradStrong)" stroke="#6ee7b7" stroke-width="1.5" />
+                                </g>
+
+                                <!-- Left Arm (Viewer's Right) -->
+                                <g id="it-seg-leftArm" class="it-seg-part cursor-pointer transition-all" data-it-seg="leftArm">
+                                    <path d="M258,110 L286,126 L316,218 L334,274 L316,282 L292,224 L264,148 Z" fill="url(#itGradStrong)" stroke="#6ee7b7" stroke-width="2" stroke-linejoin="round" />
+                                    <ellipse cx="330" cy="292" rx="11" ry="16" transform="rotate(-20 330 292)" fill="url(#itGradStrong)" stroke="#6ee7b7" stroke-width="1.5" />
+                                </g>
+
+                                <!-- Right Leg (Viewer's Left) -->
+                                <g id="it-seg-rightLeg" class="it-seg-part cursor-pointer transition-all" data-it-seg="rightLeg">
+                                    <path d="M172,256 L207,266 L202,464 L178,464 L162,366 Z" fill="url(#itGradFocus)" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round" />
+                                    <ellipse cx="188" cy="476" rx="18" ry="9" fill="url(#itGradFocus)" stroke="#fcd34d" stroke-width="1.5" />
+                                </g>
+
+                                <!-- Left Leg (Viewer's Right) -->
+                                <g id="it-seg-leftLeg" class="it-seg-part cursor-pointer transition-all" data-it-seg="leftLeg">
+                                    <path d="M248,256 L213,266 L218,464 L242,464 L258,366 Z" fill="url(#itGradFocus)" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round" />
+                                    <ellipse cx="232" cy="476" rx="18" ry="9" fill="url(#itGradFocus)" stroke="#fcd34d" stroke-width="1.5" />
+                                </g>
+
+                                <!-- Callout Lines & Badges (lbs) -->
+                                <line x1="112" y1="190" x2="66" y2="154" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="3,2" />
+                                <rect x="6" y="122" width="102" height="44" rx="10" fill="#020617" fill-opacity="0.92" stroke="#34d399" stroke-width="1.5" />
+                                <text x="57" y="139" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">RIGHT ARM</text>
+                                <text id="itLblRightArm" x="57" y="156" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">--</text>
+
+                                <line x1="308" y1="190" x2="354" y2="154" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="3,2" />
+                                <rect x="312" y="122" width="102" height="44" rx="10" fill="#020617" fill-opacity="0.92" stroke="#34d399" stroke-width="1.5" />
+                                <text x="363" y="139" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">LEFT ARM</text>
+                                <text id="itLblLeftArm" x="363" y="156" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">--</text>
+
+                                <rect x="159" y="160" width="102" height="44" rx="10" fill="#020617" fill-opacity="0.9" stroke="#22d3ee" stroke-width="1.5" />
+                                <text x="210" y="177" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="700">TRUNK</text>
+                                <text id="itLblTrunk" x="210" y="194" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">--</text>
+
+                                <line x1="176" y1="362" x2="112" y2="362" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="3,2" />
+                                <rect x="6" y="340" width="104" height="44" rx="10" fill="#020617" fill-opacity="0.92" stroke="#fbbf24" stroke-width="1.5" />
+                                <text x="58" y="357" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">RIGHT LEG</text>
+                                <text id="itLblRightLeg" x="58" y="374" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">--</text>
+
+                                <line x1="244" y1="362" x2="308" y2="362" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="3,2" />
+                                <rect x="310" y="340" width="104" height="44" rx="10" fill="#020617" fill-opacity="0.92" stroke="#fbbf24" stroke-width="1.5" />
+                                <text x="362" y="357" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">LEFT LEG</text>
+                                <text id="itLblLeftLeg" x="362" y="374" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">--</text>
+
+                                <text x="210" y="508" text-anchor="middle" fill="#64748b" font-size="10">Front Anatomical View (Patient's Right is on Left)</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Breakdown, Symmetry & Muscle-Fat Analysis -->
+                    <div class="space-y-4 lg:col-span-5">
+                        <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+                            <h3 class="text-sm font-bold text-white">Segmental Breakdown</h3>
+                            <div id="itLeanBarsContainer" class="space-y-2.5"></div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+                            <h3 class="text-sm font-bold text-white">Left / Right Symmetry</h3>
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1">
+                                    <p class="text-[11px] text-slate-400">Arms Difference</p>
+                                    <p id="itSymArmsDiff" class="text-lg font-extrabold text-slate-400">--</p>
+                                    <p id="itSymArmsDetail" class="text-[10px] text-slate-500">No scan data</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1">
+                                    <p class="text-[11px] text-slate-400">Legs Difference</p>
+                                    <p id="itSymLegsDiff" class="text-lg font-extrabold text-slate-400">--</p>
+                                    <p id="itSymLegsDetail" class="text-[10px] text-slate-500">No scan data</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-bold text-white">Muscle-Fat Analysis</h3>
+                                <span id="itMfBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400">Pending Scan</span>
+                            </div>
+                            <div class="space-y-3 text-xs">
+                                <div class="space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold text-slate-300">Weight</span>
+                                        <span id="itMfWeight" class="font-extrabold text-slate-400">--</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="itMfWeightBar" class="h-full rounded-full bg-cyan-400" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold text-emerald-300">Skeletal Muscle Mass (SMM)</span>
+                                        <span id="itMfSmm" class="font-extrabold text-slate-400">--</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="itMfSmmBar" class="h-full rounded-full bg-emerald-400" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="space-y-1">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold text-amber-300">Body Fat Mass</span>
+                                        <span id="itMfFat" class="font-extrabold text-slate-400">--</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="itMfFatBar" class="h-full rounded-full bg-amber-400" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- ================= TAB: MACROS ================= -->
@@ -1865,6 +2026,137 @@
                         }
                     });
                 }
+
+                renderSegmentalLeanSection();
+            }
+
+            function renderSegmentalLeanSection() {
+                var container = document.getElementById('itLeanBarsContainer');
+                if (!container) return;
+
+                var p = getActive();
+                var scan = p.segmentalLean;
+                var lblMap = {
+                    rightArm: 'itLblRightArm',
+                    leftArm: 'itLblLeftArm',
+                    trunk: 'itLblTrunk',
+                    rightLeg: 'itLblRightLeg',
+                    leftLeg: 'itLblLeftLeg'
+                };
+
+                if (!scan || !Array.isArray(scan.segments) || !scan.segments.length) {
+                    var metaEmpty = document.getElementById('itScanHeaderMeta');
+                    if (metaEmpty) metaEmpty.textContent = 'Body Composition Scan';
+                    var subEmpty = document.getElementById('itScanHeaderSub');
+                    if (subEmpty) subEmpty.textContent = 'Upload or log a body composition scan to populate your segmental lean map.';
+                    Object.keys(lblMap).forEach(function (id) {
+                        var el = document.getElementById(lblMap[id]);
+                        if (el) el.textContent = '--';
+                    });
+                    container.innerHTML = '<p class="text-xs text-slate-400">No segmental scan data yet. Use <span class="text-purple-300 font-semibold">Scan Body Comp (AI)</span> above to add your scan.</p>';
+                    var ad = document.getElementById('itSymArmsDiff'); if (ad) { ad.textContent = '--'; ad.className = 'text-lg font-extrabold text-slate-400'; }
+                    var adet = document.getElementById('itSymArmsDetail'); if (adet) adet.textContent = 'No scan data';
+                    var ld = document.getElementById('itSymLegsDiff'); if (ld) { ld.textContent = '--'; ld.className = 'text-lg font-extrabold text-slate-400'; }
+                    var ldet = document.getElementById('itSymLegsDetail'); if (ldet) ldet.textContent = 'No scan data';
+                    var mfw = document.getElementById('itMfWeight'); if (mfw) mfw.textContent = '--';
+                    var mfs = document.getElementById('itMfSmm'); if (mfs) mfs.textContent = '--';
+                    var mff = document.getElementById('itMfFat'); if (mff) mff.textContent = '--';
+                    var mfb = document.getElementById('itMfBadge'); if (mfb) { mfb.textContent = 'Pending Scan'; mfb.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400'; }
+                    ['itMfWeightBar', 'itMfSmmBar', 'itMfFatBar'].forEach(function (bid) {
+                        var bel = document.getElementById(bid);
+                        if (bel) bel.style.width = '0%';
+                    });
+                    return;
+                }
+
+                var deviceLabel = (scan.deviceName || '').trim() || 'Body Composition Scan';
+                var metaEl = document.getElementById('itScanHeaderMeta');
+                if (metaEl) metaEl.textContent = deviceLabel + (scan.scanDate ? ' · ' + scan.scanDate : '');
+                var subEl = document.getElementById('itScanHeaderSub');
+                if (subEl) subEl.textContent = 'Lean mass & % of ideal relative to your current body weight (' + scan.weightLb + ' lb)';
+
+                var segMap = {};
+                (scan.segments || []).forEach(function (s) { segMap[s.id] = s; });
+
+                Object.keys(lblMap).forEach(function (id) {
+                    var el = document.getElementById(lblMap[id]);
+                    if (el && segMap[id]) {
+                        el.textContent = (id === 'trunk' ? Number(segMap[id].mass).toFixed(1) : Number(segMap[id].mass).toFixed(2)) + ' lb';
+                    }
+                });
+
+                if (segMap.rightArm && segMap.leftArm) {
+                    var armDiff = Math.abs(segMap.rightArm.pct - segMap.leftArm.pct).toFixed(1);
+                    var armDiffEl = document.getElementById('itSymArmsDiff');
+                    var armDetEl = document.getElementById('itSymArmsDetail');
+                    if (armDiffEl) { armDiffEl.textContent = armDiff + '%'; armDiffEl.className = 'text-lg font-extrabold text-emerald-300'; }
+                    if (armDetEl) armDetEl.textContent = 'R: ' + segMap.rightArm.mass.toFixed(2) + ' lb · L: ' + segMap.leftArm.mass.toFixed(2) + ' lb';
+                }
+                if (segMap.rightLeg && segMap.leftLeg) {
+                    var legDiff = Math.abs(segMap.rightLeg.pct - segMap.leftLeg.pct).toFixed(1);
+                    var legDiffEl = document.getElementById('itSymLegsDiff');
+                    var legDetEl = document.getElementById('itSymLegsDetail');
+                    if (legDiffEl) { legDiffEl.textContent = legDiff + '%'; legDiffEl.className = 'text-lg font-extrabold text-emerald-300'; }
+                    if (legDetEl) legDetEl.textContent = 'R: ' + segMap.rightLeg.mass.toFixed(2) + ' lb · L: ' + segMap.leftLeg.mass.toFixed(2) + ' lb';
+                }
+
+                var mfW = document.getElementById('itMfWeight');
+                var mfS = document.getElementById('itMfSmm');
+                var mfF = document.getElementById('itMfFat');
+                var mfBadge = document.getElementById('itMfBadge');
+                if (mfW) mfW.textContent = scan.weightLb + ' lb';
+                if (mfS) mfS.textContent = scan.smmLb + ' lb';
+                if (mfF) mfF.innerHTML = scan.fatMassLb + ' lb <span class="font-normal text-slate-400">(' + scan.pbf + '%)</span>';
+                if (mfBadge) { mfBadge.textContent = 'D-Shape (Strong)'; mfBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'; }
+                var wb = document.getElementById('itMfWeightBar'); if (wb) wb.style.width = '58%';
+                var sb = document.getElementById('itMfSmmBar'); if (sb) sb.style.width = '68%';
+                var fb = document.getElementById('itMfFatBar'); if (fb) fb.style.width = '34%';
+
+                var barColorMap = {
+                    emerald: 'bg-emerald-400',
+                    cyan: 'bg-cyan-400',
+                    amber: 'bg-amber-400'
+                };
+                var textColorMap = {
+                    emerald: 'text-emerald-300',
+                    cyan: 'text-cyan-300',
+                    amber: 'text-amber-300'
+                };
+
+                container.innerHTML = (scan.segments || []).map(function (s) {
+                    var widthPct = Math.min(100, (s.pct / 130) * 100).toFixed(1);
+                    var tier = s.tier || (s.pct >= 110 ? 'emerald' : (s.pct >= 100 ? 'cyan' : 'amber'));
+                    var status = s.status || (s.pct >= 110 ? 'Strong' : (s.pct >= 100 ? 'Above Ideal' : 'At Ideal'));
+                    return '<button type="button" data-it-bar-seg="' + s.id + '" class="w-full text-left p-2.5 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800 transition space-y-1.5">' +
+                        '<div class="flex items-center justify-between text-xs">' +
+                            '<span class="font-bold text-white">' + s.label + ' <span class="font-normal text-slate-400">(' + Number(s.mass).toFixed(2) + ' lb)</span></span>' +
+                            '<span class="font-extrabold ' + textColorMap[tier] + '">' + Number(s.pct).toFixed(1) + '%</span>' +
+                        '</div>' +
+                        '<div class="h-2 rounded-full bg-slate-800 overflow-hidden">' +
+                            '<div class="h-full rounded-full ' + barColorMap[tier] + '" style="width:' + widthPct + '%"></div>' +
+                        '</div>' +
+                        '<div class="text-[10px] text-slate-400">' + status + '</div>' +
+                    '</button>';
+                }).join('');
+
+                function highlightItSeg(segId) {
+                    document.querySelectorAll('.it-seg-part').forEach(function (el) {
+                        var active = el.getAttribute('data-it-seg') === segId;
+                        el.style.filter = active ? 'brightness(1.3) drop-shadow(0 0 14px rgba(52,211,153,0.65))' : '';
+                    });
+                    document.querySelectorAll('[data-it-bar-seg]').forEach(function (el) {
+                        var active = el.getAttribute('data-it-bar-seg') === segId;
+                        el.classList.toggle('border-cyan-400', active);
+                        el.classList.toggle('border-slate-800', !active);
+                    });
+                }
+
+                document.querySelectorAll('.it-seg-part').forEach(function (el) {
+                    el.onclick = function () { highlightItSeg(el.getAttribute('data-it-seg')); };
+                });
+                document.querySelectorAll('[data-it-bar-seg]').forEach(function (el) {
+                    el.onclick = function () { highlightItSeg(el.getAttribute('data-it-bar-seg')); };
+                });
             }
 
             function renderMacroTracker() {
