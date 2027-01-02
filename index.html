@@ -576,6 +576,14 @@
             <!-- Add Meal Form -->
             <div class="hud-card p-4 space-y-3">
                 <h3 class="text-sm font-bold text-white">Log Meal or Supplement</h3>
+                <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 space-y-2">
+                    <p class="text-[11px] font-semibold text-purple-300">Quick Log with AI (type what you ate)</p>
+                    <div class="flex gap-2">
+                        <input id="aiQuickMealInput" type="text" placeholder="e.g., 2 scrambled eggs and 2 slices sourdough toast" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-purple-400" />
+                        <button type="button" id="aiQuickMealBtn" class="px-3 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-xs shrink-0 transition">AI Log</button>
+                    </div>
+                    <p id="aiQuickMealStatus" class="hidden text-[11px] text-purple-300"></p>
+                </div>
                 <form id="macroForm" class="grid grid-cols-2 sm:grid-cols-6 gap-2">
                     <input id="mealNameInput" type="text" placeholder="Food / Meal name" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                     <input id="mealServingInput" type="text" placeholder="Serving (e.g. 1 cup, 1 bar)" class="col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
@@ -858,15 +866,14 @@
     <div id="nutritionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
         <div class="hud-card w-full max-w-sm p-5 space-y-4">
             <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Nutrition Facts</p>
-                    <h3 id="nutModalName" class="text-base font-extrabold text-white truncate mt-0.5">Item</h3>
-                    <div class="flex items-center gap-1.5 mt-1.5">
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Nutrition Facts / Edit Meal</p>
+                    <input id="nutModalNameInput" type="text" placeholder="Meal name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none focus:border-cyan-400" />
+                    <div class="flex items-center gap-1.5">
                         <label for="nutModalServingInput" class="text-[11px] text-slate-400 shrink-0">Serving:</label>
                         <input id="nutModalServingInput" type="text" placeholder="e.g., 1 bar (55g), 2 cups" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-cyan-300 outline-none focus:border-cyan-400" />
-                        <button type="button" id="saveNutServingBtn" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 shrink-0">Save</button>
                     </div>
-                    <p id="nutModalSlot" class="text-[11px] text-slate-400 mt-1">Meal</p>
+                    <p id="nutModalSlot" class="text-[11px] text-slate-400">Meal</p>
                 </div>
                 <button type="button" id="closeNutritionModalBtn" class="text-slate-400 hover:text-white text-lg shrink-0">✕</button>
             </div>
@@ -875,7 +882,21 @@
                     <span class="text-xs font-semibold text-slate-300">Calories</span>
                     <span id="nutModalCal" class="text-2xl font-extrabold text-cyan-300">0</span>
                 </div>
-                <div class="space-y-2.5 text-xs">
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-emerald-300 mb-1">Protein (g)</label>
+                        <input id="nutModalProInput" type="number" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white outline-none focus:border-emerald-400" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-amber-300 mb-1">Carbs (g)</label>
+                        <input id="nutModalCarbInput" type="number" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white outline-none focus:border-amber-400" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-rose-300 mb-1">Fats (g)</label>
+                        <input id="nutModalFatInput" type="number" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white outline-none focus:border-rose-400" />
+                    </div>
+                </div>
+                <div class="space-y-2 text-xs pt-1">
                     <div class="space-y-1">
                         <div class="flex justify-between"><span class="text-emerald-300 font-semibold">Protein</span><span id="nutModalPro" class="font-bold text-white">0g</span></div>
                         <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="nutBarPro" class="h-full bg-emerald-400" style="width:0%"></div></div>
@@ -891,6 +912,7 @@
                 </div>
                 <p id="nutModalSource" class="hidden text-[10px] text-purple-300 pt-1 border-t border-slate-800/80"></p>
             </div>
+            <button type="button" id="saveNutServingBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Save Changes</button>
         </div>
     </div>
 
@@ -1605,7 +1627,9 @@
 
                 try {
                     var apiKey = getGeminiApiKey();
-                    var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
+                    if (!apiKey) {
+                        throw new Error('Add your Gemini API key in Cloud Sync first.');
+                    }
                     var prompt = 'Suggest 5 realistic, easy-to-make ' + recMealSlot + ' meal ideas that fit within or close to these remaining daily macros: ' +
                         remCal + ' kcal, ' + remPro + 'g protein, ' + remCarb + 'g carbs, ' + remFat + 'g fat. Keep meal names concise and include a short 4-7 word note.';
                     var payload = {
@@ -1628,12 +1652,24 @@
                             }
                         }
                     };
-                    var res = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!res.ok) throw new Error('Request failed');
+                    var models = ['gemini-3-flash-preview', 'gemini-3.5-flash-lite'];
+                    var res = null;
+                    var lastErr = '';
+                    for (var mi = 0; mi < models.length; mi++) {
+                        var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + models[mi] + ":generateContent?key=" + apiKey;
+                        res = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (res.ok) break;
+                        lastErr = 'HTTP ' + res.status;
+                        try {
+                            var errJson = await res.json();
+                            if (errJson && errJson.error && errJson.error.message) lastErr = errJson.error.message;
+                        } catch (e) {}
+                    }
+                    if (!res || !res.ok) throw new Error(lastErr || 'Request failed');
                     var json = await res.json();
                     var text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
                     var parsed = JSON.parse(text || '[]');
@@ -1654,7 +1690,7 @@
                         throw new Error('Empty response');
                     }
                 } catch (err) {
-                    if (status) status.textContent = 'Could not generate AI ideas right now. Showing preset meals.';
+                    if (status) status.textContent = 'Could not generate AI ideas: ' + (err && err.message ? err.message : 'Showing preset meals.');
                 } finally {
                     if (btn) { btn.disabled = false; btn.textContent = 'Generate AI Ideas'; }
                 }
@@ -2321,7 +2357,6 @@
             async function callGeminiVision(dataUrl, promptText, schema) {
                 var apiKey = getGeminiApiKey();
                 if (!apiKey) throw new Error('Add your Gemini API key in Cloud Sync first.');
-                var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
                 var match = (dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
                 if (!match) throw new Error('Invalid image data');
                 var payload = {
@@ -2337,244 +2372,136 @@
                         responseSchema: schema
                     }
                 };
-                var res = await fetch(apiUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) {
-                    var errBody = '';
+                var models = ['gemini-3-flash-preview', 'gemini-3.5-flash-lite'];
+                var res = null;
+                var lastErr = '';
+                for (var mi = 0; mi < models.length; mi++) {
+                    var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + models[mi] + ":generateContent?key=" + apiKey;
+                    res = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) break;
+                    lastErr = 'HTTP ' + res.status;
                     try {
                         var errJson = await res.json();
-                        errBody = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : ('HTTP ' + res.status);
-                    } catch (e) {
-                        errBody = 'HTTP ' + res.status;
-                    }
-                    throw new Error(errBody);
+                        if (errJson && errJson.error && errJson.error.message) lastErr = errJson.error.message;
+                    } catch (e) {}
+                }
+                if (!res || !res.ok) {
+                    throw new Error(lastErr || 'Request failed');
                 }
                 var json = await res.json();
                 var text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
-                if (!text) throw new Error('No data extracted');
-                return JSON.parse(text);
-            }
-
-            async function autoAnalyzeFood(dataUrl) {
-                var status = document.getElementById('foodScanStatus');
-                status.textContent = 'Analyzing photo with AI...';
-                try {
-                    var parsed = await callGeminiVision(
-                        dataUrl,
-                        'Extract the food or supplement item name, serving size (e.g., "1 bar (55g)", "2 tbsp"), and estimated macros (protein, carbs, fats in grams) from this image.',
-                        {
-                            type: "OBJECT",
-                            properties: {
-                                name: { type: "STRING" },
-                                serving: { type: "STRING" },
-                                pro: { type: "NUMBER" },
-                                carb: { type: "NUMBER" },
-                                fat: { type: "NUMBER" }
-                            },
-                            required: ["name", "pro", "carb", "fat"]
-                        }
-                    );
-                    document.getElementById('foodScanName').value = parsed.name || 'Scanned Food';
-                    document.getElementById('foodScanServing').value = parsed.serving || '';
-                    document.getElementById('foodScanPro').value = Math.round(Number(parsed.pro) || 0);
-                    document.getElementById('foodScanCarb').value = Math.round(Number(parsed.carb) || 0);
-                    document.getElementById('foodScanFat').value = Math.round(Number(parsed.fat) || 0);
-                    status.textContent = 'Extracted & auto-logged: ' + (parsed.name || 'Scanned Food');
-                    document.getElementById('logFoodScanBtn').click();
-                } catch (err) {
-                    status.textContent = 'Error: ' + (err && err.message ? err.message : 'Could not auto-read photo.');
-                }
-            }
-
-            async function autoAnalyzeMachine(dataUrl) {
-                var status = document.getElementById('machineScanStatus');
-                status.textContent = 'Identifying machine & weight stack with AI...';
-                try {
-                    var parsed = await callGeminiVision(
-                        dataUrl,
-                        'Identify this gym machine name and the selected weight stack number (in ' + appState.unit + '). If not clearly visible, use 0 for weight.',
-                        {
-                            type: "OBJECT",
-                            properties: {
-                                name: { type: "STRING" },
-                                weight: { type: "NUMBER" },
-                                reps: { type: "NUMBER" },
-                                sets: { type: "NUMBER" },
-                                rest: { type: "NUMBER" }
-                            },
-                            required: ["name", "weight"]
-                        }
-                    );
-                    document.getElementById('machineScanName').value = parsed.name || 'Gym Machine';
-                    document.getElementById('machineScanWeight').value = Number(parsed.weight) || 0;
-                    if (parsed.reps) document.getElementById('machineScanReps').value = parsed.reps;
-                    if (parsed.sets) document.getElementById('machineScanSets').value = parsed.sets;
-                    if (parsed.rest) document.getElementById('machineScanRest').value = parsed.rest;
-                    status.textContent = 'Identified & added: ' + (parsed.name || 'Gym Machine');
-                    document.getElementById('addMachineScanBtn').click();
-                } catch (err) {
-                    status.textContent = 'Could not auto-read machine. Confirm details below and tap Add.';
-                }
+                return JSON.parse(text || '{}');
             }
 
             async function autoAnalyzeBodyScan(dataUrl) {
                 var status = document.getElementById('bodyScanStatus');
-                status.textContent = 'Reading body composition scan & history with AI...';
+                if (status) status.textContent = 'Analyzing body composition scan with AI...';
                 try {
-                    var parsed = await callGeminiVision(
-                        dataUrl,
-                        'Read this body composition scan (InBody, DEXA, Evolt, smart scale, or printout). You MUST extract ALL of the following:\n' +
-                        '1) deviceName: exact device/model printed on the sheet (e.g., "InBody 570", "DEXA Scan", "Evolt 360").\n' +
-                        '2) entries: ALL scan readings shown (current reading + every historical column in Body Composition History) with date (YYYY-MM-DD), weight in ' + appState.unit + ', and body fat % (bf).\n' +
-                        '3) smmLb: Skeletal Muscle Mass in lb from Muscle-Fat Analysis.\n' +
-                        '4) fatMassLb: Body Fat Mass in lb from Muscle-Fat Analysis.\n' +
-                        '5) segments: from Segmental Lean Analysis, extract mass (in lb, top number) and pct (% of ideal, bottom number) for ALL 5 parts: rightArm, leftArm, trunk, rightLeg, leftLeg.',
-                        {
-                            type: "OBJECT",
-                            properties: {
-                                deviceName: { type: "STRING" },
-                                entries: {
-                                    type: "ARRAY",
-                                    items: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            date: { type: "STRING" },
-                                            weight: { type: "NUMBER" },
-                                            bf: { type: "NUMBER" }
-                                        },
-                                        required: ["weight"]
-                                    }
-                                },
-                                smmLb: { type: "NUMBER" },
-                                fatMassLb: { type: "NUMBER" },
-                                segments: {
-                                    type: "OBJECT",
+                    var prompt = 'Extract body composition scan data from this image (e.g., InBody 570/770, DEXA, Evolt, Withings). ' +
+                        'Look for the device name, scan date (YYYY-MM-DD), current weight in lb, Skeletal Muscle Mass (smmLb), Body Fat Mass (fatMassLb), Percent Body Fat (pbf), ' +
+                        'all 5 Segmental Lean Analysis values (rightArm, leftArm, trunk, rightLeg, leftLeg — each with mass in lb and pct of ideal), ' +
+                        'and any Body Composition History weight/bf entries.';
+                    var schema = {
+                        type: 'OBJECT',
+                        properties: {
+                            deviceName: { type: 'STRING' },
+                            scanDate: { type: 'STRING' },
+                            weightLb: { type: 'NUMBER' },
+                            smmLb: { type: 'NUMBER' },
+                            fatMassLb: { type: 'NUMBER' },
+                            pbf: { type: 'NUMBER' },
+                            segments: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
                                     properties: {
-                                        rightArm: { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } }, required: ["mass", "pct"] },
-                                        leftArm:  { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } }, required: ["mass", "pct"] },
-                                        trunk:    { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } }, required: ["mass", "pct"] },
-                                        rightLeg: { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } }, required: ["mass", "pct"] },
-                                        leftLeg:  { type: "OBJECT", properties: { mass: { type: "NUMBER" }, pct: { type: "NUMBER" } }, required: ["mass", "pct"] }
+                                        id: { type: 'STRING' },
+                                        label: { type: 'STRING' },
+                                        mass: { type: 'NUMBER' },
+                                        pct: { type: 'NUMBER' }
                                     },
-                                    required: ["rightArm", "leftArm", "trunk", "rightLeg", "leftLeg"]
+                                    required: ['id', 'label', 'mass', 'pct']
                                 }
                             },
-                            required: ["deviceName", "entries", "smmLb", "fatMassLb", "segments"]
-                        }
-                    );
-                    var entries = (parsed && Array.isArray(parsed.entries)) ? parsed.entries.filter(function (en) { return Number(en.weight) > 0; }) : [];
-                    if (!entries.length) {
-                        status.textContent = 'Weight not found. Enter manually below and tap Log.';
-                        return;
-                    }
+                            entries: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        date: { type: 'STRING' },
+                                        weight: { type: 'NUMBER' },
+                                        bf: { type: 'NUMBER' }
+                                    },
+                                    required: ['date', 'weight']
+                                }
+                            }
+                        },
+                        required: ['deviceName', 'smmLb', 'fatMassLb', 'segments', 'entries']
+                    };
+                    var data = await callGeminiVision(dataUrl, prompt, schema);
                     var p = getActive();
                     if (!p.bodyScans) p.bodyScans = [];
+
                     var added = 0;
-                    entries.forEach(function (en, idx) {
-                        var d = (en.date && /^\d{4}-\d{2}-\d{2}$/.test(en.date)) ? en.date : todayISO();
-                        var wKg = dispToKg(Number(en.weight));
-                        var bfVal = Number(en.bf) || 0;
-                        var exists = p.bodyScans.some(function (s) {
-                            return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
-                        });
-                        if (!exists) {
-                            p.bodyScans.push({
-                                id: 's_' + Date.now() + '_' + idx,
-                                date: d,
-                                weightKg: wKg,
-                                bf: bfVal
+                    if (Array.isArray(data.entries)) {
+                        data.entries.forEach(function (ent) {
+                            var d = ent.date || todayISO();
+                            var wKg = dispToKg(Number(ent.weight) || 0);
+                            if (!wKg) return;
+                            var dup = p.bodyScans.find(function (s) {
+                                return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
                             });
-                            added++;
-                        }
-                    });
-                    var latest = entries.slice().sort(function (a, b) {
-                        return (b.date || '').localeCompare(a.date || '');
-                    })[0];
-                    var latestDate = (latest && latest.date && /^\d{4}-\d{2}-\d{2}$/.test(latest.date)) ? latest.date : todayISO();
-                    if (latest) {
-                        var lw = dispToKg(Number(latest.weight));
-                        if (lw > 0) p.weightKg = lw;
-                        if (Number(latest.bf) > 0) p.bodyFat = Number(latest.bf);
-                        document.getElementById('bodyScanDate').value = latestDate;
-                        document.getElementById('bodyScanWeight').value = latest.weight;
-                        document.getElementById('bodyScanBf').value = latest.bf || '';
+                            if (!dup) {
+                                p.bodyScans.push({ id: 's_' + Date.now() + '_' + added, date: d, weightKg: wKg, bf: Number(ent.bf) || 0 });
+                                added++;
+                            } else if (ent.bf) {
+                                dup.bf = Number(ent.bf);
+                            }
+                        });
                     }
 
-                    // Populate Segmental Lean & Muscle-Fat Analysis
-                    var segObj = parsed.segments || {};
-                    var segDefs = [
-                        { id: 'rightArm', label: 'Right Arm' },
-                        { id: 'leftArm',  label: 'Left Arm' },
-                        { id: 'trunk',    label: 'Trunk' },
-                        { id: 'rightLeg', label: 'Right Leg' },
-                        { id: 'leftLeg',  label: 'Left Leg' }
-                    ];
-                    var extractedSegs = segDefs.map(function (def) {
-                        var item = segObj[def.id];
-                        if (!item || (!Number(item.mass) && !Number(item.pct))) return null;
-                        var pctVal = Number(item.pct) || 0;
-                        return {
-                            id: def.id,
-                            label: def.label,
-                            mass: Number(item.mass) || 0,
-                            pct: pctVal,
-                            tier: pctVal >= 110 ? 'emerald' : (pctVal >= 100 ? 'cyan' : 'amber'),
-                            status: pctVal >= 110 ? 'Strong' : (pctVal >= 100 ? 'Above Ideal' : 'At Ideal')
-                        };
-                    }).filter(Boolean);
-
-                    if (extractedSegs.length) {
-                        var weightLb = latest ? (appState.unit === 'lb' ? Number(latest.weight) : Math.round(Number(latest.weight) * 2.20462 * 10) / 10) : 0;
+                    if (Array.isArray(data.segments) && data.segments.length) {
                         p.segmentalLean = {
-                            deviceName: (parsed.deviceName || '').trim() || 'Body Composition Scan',
-                            scanDate: latestDate,
-                            weightLb: weightLb,
-                            smmLb: Number(parsed.smmLb) || 0,
-                            fatMassLb: Number(parsed.fatMassLb) || 0,
-                            pbf: latest ? (Number(latest.bf) || 0) : 0,
-                            segments: extractedSegs
+                            deviceName: data.deviceName || 'Body Composition Scan',
+                            scanDate: data.scanDate || todayISO(),
+                            weightLb: Number(data.weightLb) || kgToDisp(getLatestWeightKg() || p.weightKg || 0),
+                            smmLb: Number(data.smmLb) || 0,
+                            fatMassLb: Number(data.fatMassLb) || 0,
+                            pbf: Number(data.pbf) || p.bodyFat || 0,
+                            segments: data.segments.map(function (s) {
+                                var pct = Number(s.pct) || 100;
+                                return {
+                                    id: s.id,
+                                    label: s.label,
+                                    mass: Number(s.mass) || 0,
+                                    pct: pct,
+                                    tier: pct >= 110 ? 'emerald' : (pct >= 100 ? 'cyan' : 'amber'),
+                                    status: pct >= 110 ? 'Strong' : (pct >= 100 ? 'Above Ideal' : 'At Ideal')
+                                };
+                            })
                         };
                     }
+
+                    if (data.weightLb) {
+                        document.getElementById('bodyScanWeight').value = data.weightLb;
+                        p.weightKg = dispToKg(Number(data.weightLb));
+                    }
+                    if (data.pbf) {
+                        document.getElementById('bodyScanBf').value = data.pbf;
+                        p.bodyFat = Number(data.pbf);
+                    }
+                    if (data.scanDate) document.getElementById('bodyScanDate').value = data.scanDate;
 
                     scheduleCloudSync();
                     renderAll();
-                    status.textContent = 'Imported ' + added + ' new scan(s)' + (extractedSegs.length ? ' + ' + extractedSegs.length + ' segmental lean zones!' : ' (segmental lean values not detected — try a closer, clearer photo).');
-                    showToast('Imported ' + added + ' scan(s)' + (extractedSegs.length ? ' & segmental map!' : '!'));
+                    if (status) status.textContent = 'Scan extracted! Added ' + added + ' new history entries & updated segmental map.';
+                    showToast('Body scan extracted!');
                 } catch (err) {
-                    status.textContent = 'Could not auto-read scan: ' + (err && err.message ? err.message : 'Enter values below and tap Log.');
-                }
-            }
-
-            async function autoAnalyzeWatchSummary(dataUrl) {
-                var status = document.getElementById('watchScanStatus');
-                if (status) {
-                    status.classList.remove('hidden');
-                    status.textContent = 'Reading smartwatch workout summary with AI...';
-                }
-                try {
-                    var parsed = await callGeminiVision(
-                        dataUrl,
-                        'Read this smartwatch workout summary screenshot (e.g., Samsung Health, Apple Watch, Garmin). Extract total workout duration in minutes (durationMin) and total calories burned (caloriesBurned). Use 0 if not clearly visible.',
-                        {
-                            type: "OBJECT",
-                            properties: {
-                                durationMin: { type: "NUMBER" },
-                                caloriesBurned: { type: "NUMBER" }
-                            },
-                            required: ["durationMin", "caloriesBurned"]
-                        }
-                    );
-                    var dur = Math.round(Number(parsed.durationMin) || 0);
-                    var cal = Math.round(Number(parsed.caloriesBurned) || 0);
-                    if (dur) document.getElementById('workoutDurationInput').value = dur;
-                    if (cal) document.getElementById('workoutCaloriesInput').value = cal;
-                    if (status) status.textContent = 'Extracted: ' + (dur ? dur + ' min' : '--') + ' · ' + (cal ? cal + ' kcal burned' : '--');
-                    showToast('Watch summary imported!');
-                } catch (err) {
-                    if (status) status.textContent = 'Could not auto-read watch summary. Enter Duration and Calories manually.';
+                    if (status) status.textContent = 'Could not auto-read scan: ' + (err && err.message ? err.message : 'Try again.');
                 }
             }
 
@@ -2582,124 +2509,203 @@
                 var status = document.getElementById('cardioScanStatus');
                 if (status) status.textContent = 'Reading cardio summary with AI...';
                 try {
-                    var parsed = await callGeminiVision(
-                        dataUrl,
-                        'Read this cardio workout screenshot or machine display (e.g., Samsung Health, Apple Watch, treadmill console). Extract the cardio type (e.g., Treadmill, Cycling, Elliptical), distance in miles (distance), calories burned (calories), and duration as shown (e.g., "30:08" or "30 min"). Use 0 or empty string if not visible.',
+                    var data = await callGeminiVision(dataUrl,
+                        'Extract cardio machine or watch summary: type (e.g., Treadmill, Cycling, Stairmaster), distance in miles, calories burned, and duration (MM:SS).',
                         {
-                            type: "OBJECT",
+                            type: 'OBJECT',
                             properties: {
-                                type: { type: "STRING" },
-                                distance: { type: "NUMBER" },
-                                calories: { type: "NUMBER" },
-                                duration: { type: "STRING" }
-                            },
-                            required: ["type", "distance", "calories", "duration"]
+                                type: { type: 'STRING' },
+                                distance: { type: 'NUMBER' },
+                                calories: { type: 'NUMBER' },
+                                duration: { type: 'STRING' }
+                            }
                         }
                     );
-                    document.getElementById('cardioScanType').value = parsed.type || 'Cardio';
-                    document.getElementById('cardioScanDistance').value = Number(parsed.distance) || '';
-                    document.getElementById('cardioScanCalories').value = Math.round(Number(parsed.calories) || 0) || '';
-                    document.getElementById('cardioScanDuration').value = parsed.duration || '';
-                    if (status) status.textContent = 'Extracted: ' + (parsed.type || 'Cardio') + (parsed.duration ? ' · ' + parsed.duration : '') + (parsed.distance ? ' · ' + parsed.distance + ' mi' : '') + (parsed.calories ? ' · ' + Math.round(parsed.calories) + ' cal' : '');
+                    if (data.type) document.getElementById('cardioScanType').value = data.type;
+                    if (data.distance) document.getElementById('cardioScanDistance').value = data.distance;
+                    if (data.calories) document.getElementById('cardioScanCalories').value = data.calories;
+                    if (data.duration) document.getElementById('cardioScanDuration').value = data.duration;
+                    if (status) status.textContent = 'Cardio details extracted! Tap + Add Cardio to Workout.';
                 } catch (err) {
-                    if (status) status.textContent = 'Could not auto-read cardio image. Confirm details below and tap Add.';
+                    if (status) status.textContent = 'Could not read cardio image: ' + (err && err.message ? err.message : 'Try again.');
+                }
+            }
+
+            async function autoAnalyzeWatchSummary(dataUrl) {
+                var status = document.getElementById('watchScanStatus');
+                if (status) { status.classList.remove('hidden'); status.textContent = 'Reading smartwatch summary with AI...'; }
+                try {
+                    var data = await callGeminiVision(dataUrl,
+                        'Extract workout duration in minutes (durationMin) and total active/workout calories burned (caloriesBurned) from this smartwatch summary.',
+                        {
+                            type: 'OBJECT',
+                            properties: {
+                                durationMin: { type: 'NUMBER' },
+                                caloriesBurned: { type: 'NUMBER' }
+                            }
+                        }
+                    );
+                    if (data.durationMin) document.getElementById('workoutDurationInput').value = Math.round(data.durationMin);
+                    if (data.caloriesBurned) document.getElementById('workoutCaloriesInput').value = Math.round(data.caloriesBurned);
+                    saveWorkoutDraft();
+                    if (status) status.textContent = 'Watch summary loaded!';
+                    showToast('Watch summary loaded!');
+                } catch (err) {
+                    if (status) status.textContent = 'Could not read watch summary: ' + (err && err.message ? err.message : 'Try again.');
+                }
+            }
+
+            async function autoAnalyzeFood(dataUrl) {
+                var status = document.getElementById('foodScanStatus');
+                if (status) status.textContent = 'Analyzing food / nutrition label with AI...';
+                try {
+                    var data = await callGeminiVision(
+                        dataUrl,
+                        'Identify the food item, meal, or supplement label in this photo. Return a concise name, serving size description, and total protein (pro), carbs (carb), and fats (fat) in grams.',
+                        {
+                            type: 'OBJECT',
+                            properties: {
+                                name: { type: 'STRING' },
+                                serving: { type: 'STRING' },
+                                pro: { type: 'NUMBER' },
+                                carb: { type: 'NUMBER' },
+                                fat: { type: 'NUMBER' }
+                            },
+                            required: ['name', 'pro', 'carb', 'fat']
+                        }
+                    );
+                    if (data.name) document.getElementById('foodScanName').value = data.name;
+                    if (data.serving) document.getElementById('foodScanServing').value = data.serving;
+                    if (data.pro !== undefined) document.getElementById('foodScanPro').value = Math.round(Number(data.pro) || 0);
+                    if (data.carb !== undefined) document.getElementById('foodScanCarb').value = Math.round(Number(data.carb) || 0);
+                    if (data.fat !== undefined) document.getElementById('foodScanFat').value = Math.round(Number(data.fat) || 0);
+                    if (status) status.textContent = 'Food details extracted! Review and tap + Log Scanned Entry.';
+                } catch (err) {
+                    if (status) status.textContent = 'Could not read food photo: ' + (err && err.message ? err.message : 'Try again.');
+                }
+            }
+
+            async function autoAnalyzeMachine(dataUrl) {
+                var status = document.getElementById('machineScanStatus');
+                if (status) status.textContent = 'Reading gym machine & weight stack with AI...';
+                try {
+                    var data = await callGeminiVision(
+                        dataUrl,
+                        'Identify the gym exercise machine name and, if visible, the pinned weight value in ' + appState.unit + '. Return name and weight (number).',
+                        {
+                            type: 'OBJECT',
+                            properties: {
+                                name: { type: 'STRING' },
+                                weight: { type: 'NUMBER' }
+                            },
+                            required: ['name']
+                        }
+                    );
+                    if (data.name) document.getElementById('machineScanName').value = data.name;
+                    if (data.weight) document.getElementById('machineScanWeight').value = Number(data.weight) || 0;
+                    if (status) status.textContent = 'Machine detected! Review and tap + Add Machine to Workout.';
+                } catch (err) {
+                    if (status) status.textContent = 'Could not read machine photo: ' + (err && err.message ? err.message : 'Try again.');
                 }
             }
 
             document.addEventListener('DOMContentLoaded', function () {
                 loadLocal();
-                var d = todayISO();
-                ['workoutDateInput', 'checkInDate', 'macroDateInput'].forEach(function (id) {
-                    var el = document.getElementById(id);
-                    if (el && !el.value) el.value = d;
-                });
+                var macroDateEl = document.getElementById('macroDateInput');
+                if (macroDateEl && !macroDateEl.value) macroDateEl.value = todayISO();
+                var workoutDateEl = document.getElementById('workoutDateInput');
+                if (workoutDateEl && !workoutDateEl.value) workoutDateEl.value = todayISO();
+                var checkInDateEl = document.getElementById('checkInDate');
+                if (checkInDateEl && !checkInDateEl.value) checkInDateEl.value = todayISO();
+                var musicBtn = document.getElementById('openMusicBtn');
+                if (musicBtn) musicBtn.setAttribute('href', getMusicLink());
+
                 loadWorkoutDraft();
                 renderAll();
 
+                // Navigation Tabs
                 document.querySelectorAll('.tab-btn').forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        switchTab(btn.getAttribute('data-tab'));
-                    });
+                    btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
                 });
                 on('dashGoToMacrosBtn', 'click', function () { switchTab('macros'); });
                 on('dashGoToBodyBtn', 'click', function () { switchTab('body'); });
 
+                // Unit Toggle
                 on('unitToggleBtn', 'click', function () {
                     appState.unit = appState.unit === 'lb' ? 'kg' : 'lb';
                     scheduleCloudSync();
                     renderAll();
                 });
 
-                // Music Button
-                var musicBtn = document.getElementById('openMusicBtn');
-                if (musicBtn) {
-                    musicBtn.href = getMusicLink();
-                    musicBtn.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        var link = getMusicLink();
-                        window.location.href = link;
-                    });
-                }
-
-                // Cloud Sync Modal
+                // Cloud Sync Modal & Settings
                 on('cloudSyncBtn', 'click', function () {
-                    var urlIn = document.getElementById('cloudUrlInput');
-                    if (urlIn) urlIn.value = getCloudUrl();
-                    var keyIn = document.getElementById('aiApiKeyInput');
-                    if (keyIn) keyIn.value = getGeminiApiKey();
-                    var musIn = document.getElementById('musicLinkInput');
-                    if (musIn) musIn.value = getMusicLink();
-                    var last = '';
-                    try { last = localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch (e) {}
-                    var lastEl = document.getElementById('cloudLastSynced');
-                    if (lastEl && last) lastEl.textContent = 'Last synced: ' + last;
                     var m = document.getElementById('cloudModal');
-                    m.classList.remove('hidden');
-                    m.classList.add('flex');
+                    var urlInp = document.getElementById('cloudUrlInput');
+                    var keyInp = document.getElementById('aiApiKeyInput');
+                    var musicInp = document.getElementById('musicLinkInput');
+                    var lastEl = document.getElementById('cloudLastSynced');
+                    if (urlInp) urlInp.value = getCloudUrl();
+                    if (keyInp) keyInp.value = getGeminiApiKey();
+                    if (musicInp) musicInp.value = getMusicLink();
+                    if (lastEl) {
+                        var savedStamp = '';
+                        try { savedStamp = localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch (e) {}
+                        if (savedStamp) lastEl.textContent = 'Last synced: ' + savedStamp;
+                    }
+                    if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
                 });
                 on('closeCloudModalBtn', 'click', function () {
                     var m = document.getElementById('cloudModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
                 });
                 on('saveCloudPullBtn', 'click', function () {
-                    var url = (document.getElementById('cloudUrlInput').value || '').trim();
+                    var url = ((document.getElementById('cloudUrlInput') || {}).value || '').trim();
+                    if (!url) { showToast('Paste your Google Sheets Web App URL first.'); return; }
                     try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
                     pullFromCloud();
                     showToast('Loading from Cloud...');
                 });
                 on('saveCloudPushBtn', 'click', function () {
-                    var url = (document.getElementById('cloudUrlInput').value || '').trim();
+                    var url = ((document.getElementById('cloudUrlInput') || {}).value || '').trim();
+                    if (!url) { showToast('Paste your Google Sheets Web App URL first.'); return; }
                     try { localStorage.setItem(CLOUD_URL_KEY, url); } catch (e) {}
                     pushToCloud();
                     showToast('Saving to Cloud...');
                 });
                 on('saveAiKeyBtn', 'click', function () {
-                    var k = (document.getElementById('aiApiKeyInput').value || '').trim();
-                    try { localStorage.setItem(AI_API_KEY_STORAGE, k); } catch (e) {}
-                    showToast(k ? 'Gemini API key saved!' : 'Gemini API key cleared.');
+                    var key = ((document.getElementById('aiApiKeyInput') || {}).value || '').trim();
+                    try { localStorage.setItem(AI_API_KEY_STORAGE, key); } catch (e) {}
+                    showToast(key ? 'Gemini API key saved!' : 'Gemini API key cleared.');
                 });
                 on('presetSpotifyBtn', 'click', function () {
-                    document.getElementById('musicLinkInput').value = 'spotify:';
+                    var inp = document.getElementById('musicLinkInput');
+                    if (inp) inp.value = 'spotify:';
                 });
                 on('presetAppleMusicBtn', 'click', function () {
-                    document.getElementById('musicLinkInput').value = 'music://';
+                    var inp = document.getElementById('musicLinkInput');
+                    if (inp) inp.value = 'music://';
                 });
                 on('saveMusicLinkBtn', 'click', function () {
-                    var link = (document.getElementById('musicLinkInput').value || '').trim() || 'spotify:';
+                    var link = ((document.getElementById('musicLinkInput') || {}).value || '').trim() || 'spotify:';
                     try { localStorage.setItem(MUSIC_LINK_KEY, link); } catch (e) {}
                     var mb = document.getElementById('openMusicBtn');
-                    if (mb) mb.href = link;
+                    if (mb) mb.setAttribute('href', link);
                     showToast('Music link saved!');
                 });
                 on('exportBackupBtn', 'click', function () {
-                    var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-                    var a = document.createElement('a');
-                    a.href = URL.createObjectURL(blob);
-                    a.download = 'irontrack-backup-' + todayISO() + '.json';
-                    a.click();
-                    URL.revokeObjectURL(a.href);
-                    showToast('Backup downloaded!');
+                    try {
+                        var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+                        var a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = 'irontrack-backup-' + todayISO() + '.json';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+                        showToast('Backup downloaded!');
+                    } catch (err) {
+                        showToast('Could not create backup file.');
+                    }
                 });
                 on('importBackupInput', 'change', function (e) {
                     var f = e.target.files && e.target.files[0];
@@ -2707,11 +2713,12 @@
                     var r = new FileReader();
                     r.onload = function (ev) {
                         try {
-                            var parsed = JSON.parse(ev.target.result);
+                            var parsed = JSON.parse(ev.target.result || '{}');
                             if (parsed && parsed.profiles) {
                                 appState = parsed;
-                                scheduleCloudSync();
+                                saveLocal();
                                 renderAll();
+                                pushToCloud();
                                 showToast('Backup restored!');
                             } else {
                                 showToast('Invalid backup file.');
@@ -2724,24 +2731,25 @@
                     e.target.value = '';
                 });
 
-                // Food Scan Modal
+                // Food Scan Modal (Macros Tab)
                 on('openFoodScanBtn', 'click', function () {
                     var m = document.getElementById('foodScanModal');
-                    m.classList.remove('hidden');
-                    m.classList.add('flex');
+                    if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
                 });
                 on('closeFoodScanBtn', 'click', function () {
                     stopFoodCamera();
                     var m = document.getElementById('foodScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
                 });
                 on('foodOpenCamBtn', 'click', function () {
                     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                         document.getElementById('foodScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
                         return;
                     }
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    var prevImg = document.getElementById('foodPreviewImg');
+                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
+                    document.getElementById('foodScanStatus').textContent = 'Starting camera...';
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             foodStream = s;
                             var v = document.getElementById('foodVideo');
@@ -2751,19 +2759,30 @@
                             document.getElementById('foodSnapBtn').classList.remove('hidden');
                             document.getElementById('foodScanStatus').textContent = 'Camera ready. Tap Capture.';
                         })
-                        .catch(function () {
-                            document.getElementById('foodScanStatus').textContent = 'Camera error; use Upload Photo.';
+                        .catch(function (err) {
+                            document.getElementById('foodScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Photo.';
                         });
                 });
                 on('foodSnapBtn', 'click', function () {
                     var v = document.getElementById('foodVideo');
-                    if (!v || !v.videoWidth) return;
+                    if (!v || !v.videoWidth || !v.videoHeight) {
+                        document.getElementById('foodScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
+                        return;
+                    }
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth; c.height = v.videoHeight;
-                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-                    var dataUrl = c.toDataURL('image/jpeg', 0.9);
+                    c.width = v.videoWidth;
+                    c.height = v.videoHeight;
+                    var ctx = c.getContext('2d');
+                    if (!ctx) {
+                        document.getElementById('foodScanStatus').textContent = 'Could not capture frame; try Upload Photo.';
+                        return;
+                    }
+                    ctx.drawImage(v, 0, 0, c.width, c.height);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('foodPreviewImg');
-                    img.src = dataUrl; img.classList.remove('hidden');
+                    img.onload = function () { img.classList.remove('hidden'); };
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
                     stopFoodCamera();
                     autoAnalyzeFood(dataUrl);
                 });
@@ -2773,17 +2792,33 @@
                     var r = new FileReader();
                     r.onload = function (ev) {
                         stopFoodCamera();
+                        var rawDataUrl = ev.target.result;
                         var img = document.getElementById('foodPreviewImg');
-                        img.src = ev.target.result; img.classList.remove('hidden');
-                        autoAnalyzeFood(ev.target.result);
+                        var tempImg = new Image();
+                        tempImg.onload = function () {
+                            var c = document.createElement('canvas');
+                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
+                            c.height = tempImg.naturalHeight || tempImg.height || 720;
+                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
+                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
+                            img.src = jpegUrl;
+                            img.classList.remove('hidden');
+                            autoAnalyzeFood(jpegUrl);
+                        };
+                        tempImg.onerror = function () {
+                            img.classList.add('hidden');
+                            document.getElementById('foodScanStatus').textContent = 'Preview unavailable for this file format (e.g., HEIC). Try a JPG/PNG or use Open Camera.';
+                            autoAnalyzeFood(rawDataUrl);
+                        };
+                        tempImg.src = rawDataUrl;
                     };
                     r.readAsDataURL(f);
                     e.target.value = '';
                 });
                 on('logFoodScanBtn', 'click', function () {
                     var name = (document.getElementById('foodScanName').value || '').trim();
-                    if (!name) { showToast('Enter an item name first.'); return; }
-                    var date = document.getElementById('macroDateInput').value || todayISO();
+                    if (!name) { showToast('Enter or scan a food name first.'); return; }
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
                     var p = getActive();
                     if (!p.macrosByDate) p.macrosByDate = {};
                     if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
@@ -2791,40 +2826,40 @@
                         id: 'm_' + Date.now(),
                         name: name,
                         serving: (document.getElementById('foodScanServing').value || '').trim(),
+                        slot: document.getElementById('foodScanSlot').value || 'Snack',
                         pro: Number(document.getElementById('foodScanPro').value) || 0,
                         carb: Number(document.getElementById('foodScanCarb').value) || 0,
                         fat: Number(document.getElementById('foodScanFat').value) || 0,
-                        slot: document.getElementById('foodScanSlot').value || 'Snack',
-                        source: 'AI Scanner'
+                        source: 'AI Food Scan'
                     });
                     stopFoodCamera();
                     var m = document.getElementById('foodScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
                     scheduleCloudSync();
                     renderMacroTracker();
                     renderDashboard();
-                    showToast('Logged: ' + name);
+                    showToast('Logged scanned food: ' + name);
                 });
 
-                // Machine Scan Modal
+                // Machine Scan Modal (Log Workout Tab)
                 on('openMachineScanBtn', 'click', function () {
                     var m = document.getElementById('machineScanModal');
-                    m.classList.remove('hidden');
-                    m.classList.add('flex');
+                    if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
                 });
                 on('closeMachineScanBtn', 'click', function () {
                     stopMachineCamera();
                     var m = document.getElementById('machineScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
                 });
                 on('machineOpenCamBtn', 'click', function () {
                     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                         document.getElementById('machineScanStatus').textContent = 'Camera unavailable; use Upload Photo.';
                         return;
                     }
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+                    var prevImg = document.getElementById('machinePreviewImg');
+                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
+                    document.getElementById('machineScanStatus').textContent = 'Starting camera...';
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
                         .then(function (s) {
                             machineStream = s;
                             var v = document.getElementById('machineVideo');
@@ -2834,19 +2869,30 @@
                             document.getElementById('machineSnapBtn').classList.remove('hidden');
                             document.getElementById('machineScanStatus').textContent = 'Camera ready. Tap Capture.';
                         })
-                        .catch(function () {
-                            document.getElementById('machineScanStatus').textContent = 'Camera error; use Upload Photo.';
+                        .catch(function (err) {
+                            document.getElementById('machineScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Photo.';
                         });
                 });
                 on('machineSnapBtn', 'click', function () {
                     var v = document.getElementById('machineVideo');
-                    if (!v || !v.videoWidth) return;
+                    if (!v || !v.videoWidth || !v.videoHeight) {
+                        document.getElementById('machineScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
+                        return;
+                    }
                     var c = document.createElement('canvas');
-                    c.width = v.videoWidth; c.height = v.videoHeight;
-                    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-                    var dataUrl = c.toDataURL('image/jpeg', 0.9);
+                    c.width = v.videoWidth;
+                    c.height = v.videoHeight;
+                    var ctx = c.getContext('2d');
+                    if (!ctx) {
+                        document.getElementById('machineScanStatus').textContent = 'Could not capture frame; try Upload Photo.';
+                        return;
+                    }
+                    ctx.drawImage(v, 0, 0, c.width, c.height);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
                     var img = document.getElementById('machinePreviewImg');
-                    img.src = dataUrl; img.classList.remove('hidden');
+                    img.onload = function () { img.classList.remove('hidden'); };
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
                     stopMachineCamera();
                     autoAnalyzeMachine(dataUrl);
                 });
@@ -2856,16 +2902,32 @@
                     var r = new FileReader();
                     r.onload = function (ev) {
                         stopMachineCamera();
+                        var rawDataUrl = ev.target.result;
                         var img = document.getElementById('machinePreviewImg');
-                        img.src = ev.target.result; img.classList.remove('hidden');
-                        autoAnalyzeMachine(ev.target.result);
+                        var tempImg = new Image();
+                        tempImg.onload = function () {
+                            var c = document.createElement('canvas');
+                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
+                            c.height = tempImg.naturalHeight || tempImg.height || 720;
+                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
+                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
+                            img.src = jpegUrl;
+                            img.classList.remove('hidden');
+                            autoAnalyzeMachine(jpegUrl);
+                        };
+                        tempImg.onerror = function () {
+                            img.classList.add('hidden');
+                            document.getElementById('machineScanStatus').textContent = 'Preview unavailable for this file format (e.g., HEIC). Try a JPG/PNG or use Open Camera.';
+                            autoAnalyzeMachine(rawDataUrl);
+                        };
+                        tempImg.src = rawDataUrl;
                     };
                     r.readAsDataURL(f);
                     e.target.value = '';
                 });
                 on('addMachineScanBtn', 'click', function () {
                     var name = (document.getElementById('machineScanName').value || '').trim();
-                    if (!name) { showToast('Enter a machine name first.'); return; }
+                    if (!name) { showToast('Enter or scan a machine name first.'); return; }
                     builderExercises.push({
                         name: name,
                         weight: Number(document.getElementById('machineScanWeight').value) || 0,
@@ -2876,596 +2938,10 @@
                     });
                     stopMachineCamera();
                     var m = document.getElementById('machineScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
                     renderBuilder();
                     saveWorkoutDraft();
-                    showToast('Added: ' + name);
-                });
-
-                // New Profile Modal & Switcher
-                on('newProfileBtn', 'click', function () {
-                    var m = document.getElementById('newProfileModal');
-                    m.classList.remove('hidden');
-                    m.classList.add('flex');
-                });
-                on('closeNewProfileBtn', 'click', function () {
-                    var m = document.getElementById('newProfileModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
-                });
-                on('createProfileConfirmBtn', 'click', function () {
-                    var name = (document.getElementById('newProfileNameInput').value || '').trim();
-                    if (!name) { showToast('Enter a profile name.'); return; }
-                    var id = 'p_' + Date.now();
-                    appState.profiles[id] = {
-                        name: name,
-                        weightKg: 75,
-                        goalWeightKg: 75,
-                        bodyFat: 0,
-                        calTarget: 2200,
-                        workouts: [],
-                        bodyScans: [],
-                        macrosByDate: {}
-                    };
-                    appState.activeProfileId = id;
-                    document.getElementById('newProfileNameInput').value = '';
-                    var m = document.getElementById('newProfileModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
-                    scheduleCloudSync();
-                    renderAll();
-                    showToast('Switched to profile: ' + name);
-                });
-                on('profileSelect', 'change', function (e) {
-                    appState.activeProfileId = e.target.value;
-                    scheduleCloudSync();
-                    renderAll();
-                });
-                on('reloadCloudProfileBtn', 'click', function () {
-                    pullFromCloud();
-                    showToast('Reloading from cloud...');
-                });
-
-                // Body & Goals Form
-                on('sexMaleBtn', 'click', function () {
-                    getActive().sex = 'male';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                });
-                on('sexFemaleBtn', 'click', function () {
-                    getActive().sex = 'female';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                });
-                on('calModeAutoBtn', 'click', function () {
-                    getActive().calMode = 'auto';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                });
-                on('calModeManualBtn', 'click', function () {
-                    getActive().calMode = 'manual';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                });
-                on('macroModeRecBtn', 'click', function () {
-                    getActive().macroMode = 'recommended';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                    renderMacroTracker();
-                });
-                on('macroModeCustomBtn', 'click', function () {
-                    getActive().macroMode = 'custom';
-                    scheduleCloudSync();
-                    renderBodyAndGoals();
-                    renderMacroTracker();
-                });
-                on('saveProfileBtn', 'click', function () {
-                    var p = getActive();
-                    p.name = (document.getElementById('profName').value || '').trim() || 'Main';
-                    var w = Number(document.getElementById('profWeight').value);
-                    var gw = Number(document.getElementById('profGoalWeight').value);
-                    if (w > 0) p.weightKg = dispToKg(w);
-                    if (gw > 0) p.goalWeightKg = dispToKg(gw);
-                    p.heightIn = Number(document.getElementById('profHeight').value) || 0;
-                    p.age = Number(document.getElementById('profAge').value) || 0;
-                    p.activity = Number(document.getElementById('profActivity').value) || 1.55;
-                    p.bodyFat = Number(document.getElementById('profBodyFat').value) || 0;
-                    if (p.calMode !== 'auto') p.calTarget = Number(document.getElementById('profCalTarget').value) || 2400;
-                    if (p.macroMode === 'custom') {
-                        p.proPct = Number(document.getElementById('slidePro').value) || 30;
-                        p.carbPct = Number(document.getElementById('slideCarb').value) || 40;
-                        p.fatPct = Number(document.getElementById('slideFat').value) || 30;
-                    }
-                    scheduleCloudSync();
-                    renderAll();
-                    showToast('Profile & goals saved!');
-                });
-                ['slidePro', 'slideCarb', 'slideFat'].forEach(function (id) {
-                    on(id, 'input', function (e) {
-                        var vEl = document.getElementById(id + 'Val');
-                        if (vEl) vEl.textContent = e.target.value + '%';
-                    });
-                });
-                on('checkInForm', 'submit', function (e) {
-                    e.preventDefault();
-                    var d = document.getElementById('checkInDate').value || todayISO();
-                    var w = Number(document.getElementById('checkInWeight').value);
-                    var bf = Number(document.getElementById('checkInBf').value) || 0;
-                    if (!w) { showToast('Enter a weight first.'); return; }
-                    var p = getActive();
-                    if (!p.bodyScans) p.bodyScans = [];
-                    var wKg = dispToKg(w);
-                    var existing = p.bodyScans.find(function (s) {
-                        return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
-                    });
-                    if (existing) {
-                        if (bf) existing.bf = bf;
-                        showToast('Already logged for ' + d + ' — duplicate skipped.');
-                    } else {
-                        p.bodyScans.push({ id: 's_' + Date.now(), date: d, weightKg: wKg, bf: bf });
-                        showToast('Check-in logged!');
-                    }
-                    p.weightKg = wKg;
-                    if (bf) p.bodyFat = bf;
-                    document.getElementById('checkInWeight').value = '';
-                    document.getElementById('checkInBf').value = '';
-                    scheduleCloudSync();
-                    renderAll();
-                });
-
-                // Macro Form & Controls
-                on('macroDateInput', 'change', function () {
-                    renderMacroTracker();
-                    renderDashboard();
-                });
-                on('macroForm', 'submit', function (e) {
-                    e.preventDefault();
-                    var name = (document.getElementById('mealNameInput').value || '').trim();
-                    if (!name) { showToast('Enter a food or meal name.'); return; }
-                    var date = document.getElementById('macroDateInput').value || todayISO();
-                    var p = getActive();
-                    if (!p.macrosByDate) p.macrosByDate = {};
-                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
-                    p.macrosByDate[date].push({
-                        id: 'm_' + Date.now(),
-                        name: name,
-                        serving: (document.getElementById('mealServingInput').value || '').trim(),
-                        slot: document.getElementById('mealSlotInput').value || 'Snack',
-                        pro: Number(document.getElementById('mealProInput').value) || 0,
-                        carb: Number(document.getElementById('mealCarbInput').value) || 0,
-                        fat: Number(document.getElementById('mealFatInput').value) || 0
-                    });
-                    e.target.reset();
-                    scheduleCloudSync();
-                    renderMacroTracker();
-                    renderDashboard();
-                    showToast('Added: ' + name);
-                });
-                on('genAiMealsBtn', 'click', generateAiMealIdeas);
-                on('mealViewGroupedBtn', 'click', function () {
-                    mealViewMode = 'grouped';
-                    renderMacroTracker();
-                });
-                on('mealViewFlatBtn', 'click', function () {
-                    mealViewMode = 'flat';
-                    renderMacroTracker();
-                });
-
-                // Delegated click handlers for Macros tab (Delete, Save Favorite, View Facts, Filter, Boosters, Recommended)
-                var tabMacros = document.getElementById('tab-macros');
-                if (tabMacros) {
-                    tabMacros.addEventListener('click', function (e) {
-                        var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
-                        var p = getActive();
-                        if (!p.macrosByDate) p.macrosByDate = {};
-                        if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
-
-                        var delMealBtn = e.target.closest('[data-del-meal]');
-                        if (delMealBtn) {
-                            var delId = delMealBtn.getAttribute('data-del-meal');
-                            p.macrosByDate[date] = p.macrosByDate[date].filter(function (m) { return m.id !== delId; });
-                            scheduleCloudSync();
-                            renderMacroTracker();
-                            renderDashboard();
-                            showToast('Meal deleted.');
-                            return;
-                        }
-
-                        var favMealBtn = e.target.closest('[data-fav-meal]');
-                        if (favMealBtn) {
-                            var favId = favMealBtn.getAttribute('data-fav-meal');
-                            var mealObj = p.macrosByDate[date].find(function (m) { return m.id === favId; });
-                            if (mealObj) {
-                                if (!Array.isArray(p.favoriteMeals)) p.favoriteMeals = [];
-                                var exists = p.favoriteMeals.some(function (f) { return f.name === mealObj.name; });
-                                if (!exists) {
-                                    p.favoriteMeals.push({
-                                        id: 'f_' + Date.now(),
-                                        name: mealObj.name,
-                                        serving: mealObj.serving || '',
-                                        pro: mealObj.pro || 0,
-                                        carb: mealObj.carb || 0,
-                                        fat: mealObj.fat || 0,
-                                        slot: mealObj.slot || 'Snack'
-                                    });
-                                    scheduleCloudSync();
-                                    renderMacroTracker();
-                                    showToast('Saved to favorites!');
-                                } else {
-                                    showToast('Already in favorites.');
-                                }
-                            }
-                            return;
-                        }
-
-                        var logFavBtn = e.target.closest('[data-log-fav]');
-                        if (logFavBtn) {
-                            var lfId = logFavBtn.getAttribute('data-log-fav');
-                            var fav = (p.favoriteMeals || []).find(function (f) { return f.id === lfId; });
-                            if (fav) {
-                                p.macrosByDate[date].push({
-                                    id: 'm_' + Date.now(),
-                                    name: fav.name,
-                                    serving: fav.serving || '',
-                                    pro: fav.pro || 0,
-                                    carb: fav.carb || 0,
-                                    fat: fav.fat || 0,
-                                    slot: fav.slot || 'Snack'
-                                });
-                                scheduleCloudSync();
-                                renderMacroTracker();
-                                renderDashboard();
-                                showToast('Logged: ' + fav.name);
-                            }
-                            return;
-                        }
-
-                        var delFavBtn = e.target.closest('[data-del-fav]');
-                        if (delFavBtn) {
-                            var dfId = delFavBtn.getAttribute('data-del-fav');
-                            p.favoriteMeals = (p.favoriteMeals || []).filter(function (f) { return f.id !== dfId; });
-                            scheduleCloudSync();
-                            renderMacroTracker();
-                            showToast('Removed favorite.');
-                            return;
-                        }
-
-                        var viewMealBtn = e.target.closest('[data-view-meal]');
-                        if (viewMealBtn) {
-                            var vmId = viewMealBtn.getAttribute('data-view-meal');
-                            var vm = p.macrosByDate[date].find(function (m) { return m.id === vmId; });
-                            if (vm) {
-                                activeNutMealId = vm.id;
-                                document.getElementById('nutModalName').textContent = vm.name || 'Item';
-                                document.getElementById('nutModalServingInput').value = vm.serving || '';
-                                document.getElementById('nutModalSlot').textContent = vm.slot || 'Meal';
-                                var vp = Number(vm.pro) || 0, vc = Number(vm.carb) || 0, vf = Number(vm.fat) || 0;
-                                var vcal = Math.round(vp * 4 + vc * 4 + vf * 9);
-                                var denom = Math.max(1, vcal);
-                                document.getElementById('nutModalCal').textContent = vcal + ' kcal';
-                                document.getElementById('nutModalPro').textContent = vp + 'g (' + Math.round((vp * 4 / denom) * 100) + '%)';
-                                document.getElementById('nutModalCarb').textContent = vc + 'g (' + Math.round((vc * 4 / denom) * 100) + '%)';
-                                document.getElementById('nutModalFat').textContent = vf + 'g (' + Math.round((vf * 9 / denom) * 100) + '%)';
-                                document.getElementById('nutBarPro').style.width = Math.min(100, Math.round((vp * 4 / denom) * 100)) + '%';
-                                document.getElementById('nutBarCarb').style.width = Math.min(100, Math.round((vc * 4 / denom) * 100)) + '%';
-                                document.getElementById('nutBarFat').style.width = Math.min(100, Math.round((vf * 9 / denom) * 100)) + '%';
-                                var srcEl = document.getElementById('nutModalSource');
-                                if (srcEl) {
-                                    if (vm.source) { srcEl.textContent = 'Source: ' + vm.source; srcEl.classList.remove('hidden'); }
-                                    else { srcEl.classList.add('hidden'); }
-                                }
-                                var nm = document.getElementById('nutritionModal');
-                                nm.classList.remove('hidden');
-                                nm.classList.add('flex');
-                            }
-                            return;
-                        }
-
-                        var filterChip = e.target.closest('[data-filter-slot]');
-                        if (filterChip) {
-                            mealFilterSlot = filterChip.getAttribute('data-filter-slot');
-                            renderMacroTracker();
-                            return;
-                        }
-
-                        var recSlotBtn = e.target.closest('[data-rec-slot]');
-                        if (recSlotBtn) {
-                            recMealSlot = recSlotBtn.getAttribute('data-rec-slot');
-                            renderMacroTracker();
-                            return;
-                        }
-
-                        var addRecBtn = e.target.closest('[data-add-rec-meal]');
-                        if (addRecBtn) {
-                            var rIdx = Number(addRecBtn.getAttribute('data-add-rec-meal'));
-                            var list = (aiMealsBySlot[recMealSlot] && aiMealsBySlot[recMealSlot].length)
-                                ? aiMealsBySlot[recMealSlot]
-                                : (MEAL_TEMPLATES[recMealSlot] || []);
-                            var item = list[rIdx];
-                            if (item) {
-                                p.macrosByDate[date].push({
-                                    id: 'm_' + Date.now(),
-                                    name: item.name,
-                                    serving: '1 serving',
-                                    pro: item.pro || 0,
-                                    carb: item.carb || 0,
-                                    fat: item.fat || 0,
-                                    slot: recMealSlot
-                                });
-                                scheduleCloudSync();
-                                renderMacroTracker();
-                                renderDashboard();
-                                showToast('Logged: ' + item.name);
-                            }
-                            return;
-                        }
-
-                        var boosterBtn = e.target.closest('[data-booster-idx]');
-                        if (boosterBtn) {
-                            var bIdx = Number(boosterBtn.getAttribute('data-booster-idx'));
-                            var b = CARB_BOOSTERS[bIdx];
-                            if (b) {
-                                p.macrosByDate[date].push({
-                                    id: 'm_' + Date.now(),
-                                    name: b.name,
-                                    serving: '1 serving',
-                                    pro: b.pro || 0,
-                                    carb: b.carb || 0,
-                                    fat: b.fat || 0,
-                                    slot: 'Snack'
-                                });
-                                scheduleCloudSync();
-                                renderMacroTracker();
-                                renderDashboard();
-                                showToast('Logged: ' + b.name);
-                            }
-                        }
-                    });
-
-                    tabMacros.addEventListener('change', function (e) {
-                        var moveSel = e.target.closest('[data-move-meal]');
-                        if (!moveSel) return;
-                        var mId = moveSel.getAttribute('data-move-meal');
-                        var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
-                        var p = getActive();
-                        var arr = (p.macrosByDate && p.macrosByDate[date]) || [];
-                        var mealObj = arr.find(function (m) { return m.id === mId; });
-                        if (mealObj) {
-                            mealObj.slot = moveSel.value;
-                            scheduleCloudSync();
-                            renderMacroTracker();
-                            showToast('Moved to ' + moveSel.value);
-                        }
-                    });
-                }
-
-                // Rest Timer
-                on('restStartBtn', 'click', function () {
-                    var btn = document.getElementById('restStartBtn');
-                    if (restInterval) {
-                        clearInterval(restInterval);
-                        restInterval = null;
-                        if (btn) btn.textContent = 'Start';
-                    } else {
-                        if (btn) btn.textContent = 'Pause';
-                        restInterval = setInterval(function () {
-                            if (restSecondsLeft > 0) {
-                                restSecondsLeft--;
-                                updateRestDisplay();
-                            } else {
-                                clearInterval(restInterval);
-                                restInterval = null;
-                                if (btn) btn.textContent = 'Start';
-                                showToast('Rest complete!');
-                            }
-                        }, 1000);
-                    }
-                });
-                on('restResetBtn', 'click', function () {
-                    clearInterval(restInterval);
-                    restInterval = null;
-                    restSecondsLeft = 90;
-                    updateRestDisplay();
-                    var btn = document.getElementById('restStartBtn');
-                    if (btn) btn.textContent = 'Start';
-                });
-                document.querySelectorAll('.rest-preset').forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        clearInterval(restInterval);
-                        restInterval = null;
-                        restSecondsLeft = Number(btn.getAttribute('data-rest')) || 90;
-                        updateRestDisplay();
-                        var sb = document.getElementById('restStartBtn');
-                        if (sb) sb.textContent = 'Start';
-                    });
-                });
-
-                // Workout Builder & Save
-                on('addExerciseBtn', 'click', function () {
-                    builderExercises.push({ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] });
-                    renderBuilder();
-                    saveWorkoutDraft();
-                });
-                on('addCardioBtn', 'click', function () {
-                    builderCardios.push({ type: '', calories: '', distance: '', duration: '' });
-                    renderCardioBuilder();
-                    saveWorkoutDraft();
-                });
-                on('watchFileInput', 'change', function (e) {
-                    var f = e.target.files && e.target.files[0];
-                    if (!f) return;
-                    var r = new FileReader();
-                    r.onload = function (ev) { autoAnalyzeWatchSummary(ev.target.result); };
-                    r.readAsDataURL(f);
-                    e.target.value = '';
-                });
-                on('saveWorkoutBtn', 'click', function () {
-                    var name = (document.getElementById('workoutNameInput').value || '').trim() || 'Workout';
-                    var date = document.getElementById('workoutDateInput').value || todayISO();
-                    var durationMin = Number(document.getElementById('workoutDurationInput').value) || 0;
-                    var caloriesBurned = Number(document.getElementById('workoutCaloriesInput').value) || 0;
-                    var cleanEx = builderExercises.filter(function (ex) { return (ex.name || '').trim(); });
-                    var cleanCardio = builderCardios.filter(function (c) {
-                        return (c.type || '').trim() || Number(c.calories) > 0 || Number(c.distance) > 0 || (c.duration || '').trim();
-                    });
-                    if (!cleanEx.length && !cleanCardio.length) {
-                        showToast('Add at least one exercise or cardio session.');
-                        return;
-                    }
-                    cleanEx.forEach(saveCustomExerciseIfNew);
-                    var p = getActive();
-                    if (!p.workouts) p.workouts = [];
-                    if (editingWorkoutId) {
-                        var idx = p.workouts.findIndex(function (w) { return w.id === editingWorkoutId; });
-                        if (idx !== -1) {
-                            p.workouts[idx] = { id: editingWorkoutId, name: name, date: date, durationMin: durationMin, caloriesBurned: caloriesBurned, exercises: cleanEx, cardios: cleanCardio };
-                        }
-                        editingWorkoutId = null;
-                        document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
-                        document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
-                        showToast('Workout updated!');
-                    } else {
-                        p.workouts.push({ id: 'w_' + Date.now(), name: name, date: date, durationMin: durationMin, caloriesBurned: caloriesBurned, exercises: cleanEx, cardios: cleanCardio });
-                        showToast('Workout saved!');
-                    }
-                    builderExercises = [{ name: 'Barbell Bench Press', weight: 135, reps: 8, sets: 4, rest: 120, setRows: [] }];
-                    builderCardios = [{ type: '', calories: '', distance: '', duration: '' }];
-                    document.getElementById('workoutNameInput').value = '';
-                    document.getElementById('workoutDurationInput').value = '';
-                    document.getElementById('workoutCaloriesInput').value = '';
-                    clearWorkoutDraft();
-                    scheduleCloudSync();
-                    renderAll();
-                });
-                on('cancelEditWorkoutBtn', 'click', function () {
-                    editingWorkoutId = null;
-                    document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
-                    document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
-                    clearWorkoutDraft();
-                    renderBuilder();
-                    renderCardioBuilder();
-                });
-
-                // Body Scan Modal
-                on('openBodyScanBtn', 'click', function () {
-                    var dateEl = document.getElementById('bodyScanDate');
-                    if (dateEl && !dateEl.value) dateEl.value = todayISO();
-                    var m = document.getElementById('bodyScanModal');
-                    m.classList.remove('hidden');
-                    m.classList.add('flex');
-                });
-                on('closeBodyScanBtn', 'click', function () {
-                    stopBodyCamera();
-                    var m = document.getElementById('bodyScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
-                });
-                on('bodyOpenCamBtn', 'click', function () {
-                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                        document.getElementById('bodyScanStatus').textContent = 'Camera unavailable; use Upload Scan.';
-                        return;
-                    }
-                    var prevImg = document.getElementById('bodyPreviewImg');
-                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
-                    document.getElementById('bodyScanStatus').textContent = 'Starting camera...';
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
-                        .then(function (s) {
-                            bodyStream = s;
-                            var v = document.getElementById('bodyVideo');
-                            v.srcObject = s;
-                            v.classList.remove('hidden');
-                            if (v.play) v.play().catch(function () {});
-                            document.getElementById('bodySnapBtn').classList.remove('hidden');
-                            document.getElementById('bodyScanStatus').textContent = 'Camera ready. Tap Capture.';
-                        })
-                        .catch(function (err) {
-                            document.getElementById('bodyScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Scan.';
-                        });
-                });
-                on('bodySnapBtn', 'click', function () {
-                    var v = document.getElementById('bodyVideo');
-                    if (!v || !v.videoWidth || !v.videoHeight) {
-                        document.getElementById('bodyScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
-                        return;
-                    }
-                    var c = document.createElement('canvas');
-                    c.width = v.videoWidth;
-                    c.height = v.videoHeight;
-                    var ctx = c.getContext('2d');
-                    if (!ctx) {
-                        document.getElementById('bodyScanStatus').textContent = 'Could not capture frame; try Upload Scan.';
-                        return;
-                    }
-                    ctx.drawImage(v, 0, 0, c.width, c.height);
-                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
-                    var img = document.getElementById('bodyPreviewImg');
-                    img.onload = function () { img.classList.remove('hidden'); };
-                    img.src = dataUrl;
-                    img.classList.remove('hidden');
-                    stopBodyCamera();
-                    autoAnalyzeBodyScan(dataUrl);
-                });
-                on('bodyFileInput', 'change', function (e) {
-                    var f = e.target.files && e.target.files[0];
-                    if (!f) return;
-                    var r = new FileReader();
-                    r.onload = function (ev) {
-                        stopBodyCamera();
-                        var rawDataUrl = ev.target.result;
-                        var img = document.getElementById('bodyPreviewImg');
-                        var tempImg = new Image();
-                        tempImg.onload = function () {
-                            var c = document.createElement('canvas');
-                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
-                            c.height = tempImg.naturalHeight || tempImg.height || 720;
-                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
-                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
-                            img.src = jpegUrl;
-                            img.classList.remove('hidden');
-                            autoAnalyzeBodyScan(jpegUrl);
-                        };
-                        tempImg.onerror = function () {
-                            img.classList.add('hidden');
-                            document.getElementById('bodyScanStatus').textContent = 'Preview unavailable for this file format (e.g., HEIC). Try a JPG/PNG or use Open Camera.';
-                            autoAnalyzeBodyScan(rawDataUrl);
-                        };
-                        tempImg.src = rawDataUrl;
-                    };
-                    r.readAsDataURL(f);
-                    e.target.value = '';
-                });
-                on('logBodyScanBtn', 'click', function () {
-                    var p = getActive();
-                    var w = Number(document.getElementById('bodyScanWeight').value);
-                    if (!w) { showToast('Enter a weight first.'); return; }
-                    var d = document.getElementById('bodyScanDate').value || todayISO();
-                    var wKg = dispToKg(w);
-                    var bfVal = Number(document.getElementById('bodyScanBf').value) || 0;
-                    if (!p.bodyScans) p.bodyScans = [];
-                    var existing = p.bodyScans.find(function (s) {
-                        return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
-                    });
-                    if (existing) {
-                        if (bfVal) existing.bf = bfVal;
-                        showToast('Already logged for ' + d + ' — duplicate skipped.');
-                    } else {
-                        p.bodyScans.push({
-                            id: 's_' + Date.now(),
-                            date: d,
-                            weightKg: wKg,
-                            bf: bfVal
-                        });
-                        showToast('Body scan logged!');
-                    }
-                    p.weightKg = wKg;
-                    if (bfVal) p.bodyFat = bfVal;
-                    stopBodyCamera();
-                    var m = document.getElementById('bodyScanModal');
-                    m.classList.add('hidden');
-                    m.classList.remove('flex');
-                    scheduleCloudSync();
-                    renderAll();
+                    showToast('Added machine: ' + name);
                 });
 
                 // Cardio Scan Modal
@@ -3636,37 +3112,52 @@
                     var arr = (getActive().macrosByDate || {})[vdate] || [];
                     var mealObj = arr.find(function (m) { return m.id === activeNutMealId; });
                     if (mealObj) {
+                        var newName = (document.getElementById('nutModalNameInput').value || '').trim();
+                        if (newName) mealObj.name = newName;
+
                         var servInp = document.getElementById('nutModalServingInput');
                         var newServing = servInp ? servInp.value.trim() : '';
                         var oldServing = (mealObj.serving || '').trim();
 
-                        // Extract leading number from serving strings (e.g., "1 bar", "1.5 cups", "2")
-                        var parseLeadingNum = function (str) {
-                            var match = (str || '').match(/^\s*(\d+(?:\.\d+)?)/);
-                            return match ? parseFloat(match[1]) : null;
-                        };
-                        var oldQty = parseLeadingNum(oldServing);
-                        var newQty = parseLeadingNum(newServing);
+                        var newPro = Number(document.getElementById('nutModalProInput').value);
+                        var newCarb = Number(document.getElementById('nutModalCarbInput').value);
+                        var newFat = Number(document.getElementById('nutModalFatInput').value);
+                        var manualMacroEdit = (newPro !== (Number(mealObj.pro) || 0)) ||
+                                              (newCarb !== (Number(mealObj.carb) || 0)) ||
+                                              (newFat !== (Number(mealObj.fat) || 0));
 
-                        // Scale macros proportionally when both quantities are valid positive numbers
                         var scaled = false;
-                        if (newQty && newQty > 0) {
-                            var baseQty = (oldQty && oldQty > 0) ? oldQty : 1;
-                            if (baseQty !== newQty) {
-                                var ratio = newQty / baseQty;
-                                mealObj.pro = Math.round(((Number(mealObj.pro) || 0) * ratio) * 10) / 10;
-                                mealObj.carb = Math.round(((Number(mealObj.carb) || 0) * ratio) * 10) / 10;
-                                mealObj.fat = Math.round(((Number(mealObj.fat) || 0) * ratio) * 10) / 10;
-                                scaled = true;
+                        if (manualMacroEdit) {
+                            mealObj.pro = Math.max(0, Math.round(newPro * 10) / 10);
+                            mealObj.carb = Math.max(0, Math.round(newCarb * 10) / 10);
+                            mealObj.fat = Math.max(0, Math.round(newFat * 10) / 10);
+                        } else {
+                            var parseLeadingNum = function (str) {
+                                var match = (str || '').match(/^\s*(\d+(?:\.\d+)?)/);
+                                return match ? parseFloat(match[1]) : null;
+                            };
+                            var oldQty = parseLeadingNum(oldServing);
+                            var newQty = parseLeadingNum(newServing);
+                            if (newQty && newQty > 0) {
+                                var baseQty = (oldQty && oldQty > 0) ? oldQty : 1;
+                                if (baseQty !== newQty) {
+                                    var ratio = newQty / baseQty;
+                                    mealObj.pro = Math.round(((Number(mealObj.pro) || 0) * ratio) * 10) / 10;
+                                    mealObj.carb = Math.round(((Number(mealObj.carb) || 0) * ratio) * 10) / 10;
+                                    mealObj.fat = Math.round(((Number(mealObj.fat) || 0) * ratio) * 10) / 10;
+                                    scaled = true;
+                                }
                             }
                         }
 
                         mealObj.serving = newServing;
 
-                        // Refresh the Nutrition Facts modal bars & numbers immediately
                         var vp = Number(mealObj.pro) || 0;
                         var vc = Number(mealObj.carb) || 0;
                         var vf = Number(mealObj.fat) || 0;
+                        document.getElementById('nutModalProInput').value = vp;
+                        document.getElementById('nutModalCarbInput').value = vc;
+                        document.getElementById('nutModalFatInput').value = vf;
                         var vcal = Math.round(vp * 4 + vc * 4 + vf * 9);
                         var denom = Math.max(1, vcal);
                         document.getElementById('nutModalCal').textContent = vcal + ' kcal';
@@ -3680,11 +3171,758 @@
                         scheduleCloudSync();
                         renderMacroTracker();
                         renderDashboard();
-                        showToast(scaled ? 'Serving & macros scaled!' : 'Serving size updated!');
+                        showToast(scaled ? 'Serving & macros scaled!' : 'Meal updated!');
                     }
                 });
                 on('plateTargetInput', 'input', renderPlateCalc);
                 on('plateBarInput', 'input', renderPlateCalc);
+
+                // Recommended Meals Section (Macros Tab)
+                on('genAiMealsBtn', 'click', generateAiMealIdeas);
+                on('recMealSlotChips', 'click', function (e) {
+                    var btn = e.target.closest('[data-rec-slot]');
+                    if (!btn) return;
+                    recMealSlot = btn.getAttribute('data-rec-slot');
+                    renderMacroTracker();
+                });
+                on('recommendedMealsList', 'click', function (e) {
+                    var btn = e.target.closest('[data-add-rec-meal]');
+                    if (!btn) return;
+                    var idx = Number(btn.getAttribute('data-add-rec-meal'));
+                    var templates = (aiMealsBySlot[recMealSlot] && aiMealsBySlot[recMealSlot].length)
+                        ? aiMealsBySlot[recMealSlot]
+                        : (MEAL_TEMPLATES[recMealSlot] || []);
+                    var m = templates[idx];
+                    if (!m) return;
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({
+                        id: 'm_' + Date.now(),
+                        name: m.name,
+                        serving: '1 meal',
+                        slot: recMealSlot,
+                        pro: Number(m.pro) || 0,
+                        carb: Number(m.carb) || 0,
+                        fat: Number(m.fat) || 0,
+                        source: aiMealsBySlot[recMealSlot] ? 'AI Meal Idea' : 'Recommended Meal'
+                    });
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    renderDashboard();
+                    showToast('Logged ' + m.name + '!');
+                });
+
+                // Macros Tab: Quick Log with AI (Preview before Save) + gemini-3.5-flash-lite fallback
+                on('aiQuickMealBtn', 'click', async function () {
+                    var inp = document.getElementById('aiQuickMealInput');
+                    var status = document.getElementById('aiQuickMealStatus');
+                    var btn = document.getElementById('aiQuickMealBtn');
+                    var text = (inp && inp.value ? inp.value : '').trim();
+                    if (!text) { showToast('Type what you ate first.'); return; }
+                    var apiKey = getGeminiApiKey();
+                    if (!apiKey) {
+                        if (status) { status.classList.remove('hidden'); status.textContent = 'Add your Gemini API key in Cloud Sync first.'; }
+                        return;
+                    }
+                    if (btn) { btn.disabled = true; btn.textContent = 'Estimating...'; }
+                    if (status) { status.classList.remove('hidden'); status.textContent = 'Estimating macros with AI...'; }
+                    try {
+                        var payload = {
+                            contents: [{ role: 'user', parts: [{ text: 'Estimate nutrition for: "' + text + '". Return a concise food name, serving description, and protein (pro), carbs (carb), and fats (fat) in grams.' }] }],
+                            generationConfig: {
+                                responseMimeType: 'application/json',
+                                responseSchema: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        name: { type: 'STRING' },
+                                        serving: { type: 'STRING' },
+                                        pro: { type: 'NUMBER' },
+                                        carb: { type: 'NUMBER' },
+                                        fat: { type: 'NUMBER' }
+                                    },
+                                    required: ['name', 'pro', 'carb', 'fat']
+                                }
+                            }
+                        };
+                        var models = ['gemini-3-flash-preview', 'gemini-3.5-flash-lite'];
+                        var res = null;
+                        var lastErr = '';
+                        for (var mi = 0; mi < models.length; mi++) {
+                            var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[mi] + ':generateContent?key=' + apiKey;
+                            res = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            if (res.ok) break;
+                            lastErr = 'HTTP ' + res.status;
+                            try {
+                                var ej = await res.json();
+                                if (ej && ej.error && ej.error.message) lastErr = ej.error.message;
+                            } catch (e) {}
+                        }
+                        if (!res || !res.ok) throw new Error(lastErr || 'Request failed');
+                        var json = await res.json();
+                        var out = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+                        var est = JSON.parse(out || '{}');
+                        if (document.getElementById('mealNameInput')) document.getElementById('mealNameInput').value = est.name || text;
+                        if (document.getElementById('mealServingInput')) document.getElementById('mealServingInput').value = est.serving || '1 serving';
+                        if (document.getElementById('mealProInput')) document.getElementById('mealProInput').value = Math.max(0, Math.round(Number(est.pro) || 0));
+                        if (document.getElementById('mealCarbInput')) document.getElementById('mealCarbInput').value = Math.max(0, Math.round(Number(est.carb) || 0));
+                        if (document.getElementById('mealFatInput')) document.getElementById('mealFatInput').value = Math.max(0, Math.round(Number(est.fat) || 0));
+                        if (status) status.textContent = 'Filled below — review or tweak, then tap + Add Entry.';
+                        showToast('AI estimated macros loaded!');
+                    } catch (err) {
+                        if (status) status.textContent = 'Error: ' + (err && err.message ? err.message : 'Could not estimate macros right now.');
+                    } finally {
+                        if (btn) { btn.disabled = false; btn.textContent = 'AI Log'; }
+                    }
+                });
+
+                // Macros Tab: Form, Date, View Toggle & Delegated Lists
+                on('macroDateInput', 'change', function () {
+                    renderMacroTracker();
+                    renderDashboard();
+                });
+                on('macroForm', 'submit', function (e) {
+                    e.preventDefault();
+                    var name = (document.getElementById('mealNameInput').value || '').trim();
+                    if (!name) { showToast('Enter a food or meal name.'); return; }
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({
+                        id: 'm_' + Date.now(),
+                        name: name,
+                        serving: (document.getElementById('mealServingInput').value || '').trim(),
+                        slot: document.getElementById('mealSlotInput').value || 'Breakfast',
+                        pro: Number(document.getElementById('mealProInput').value) || 0,
+                        carb: Number(document.getElementById('mealCarbInput').value) || 0,
+                        fat: Number(document.getElementById('mealFatInput').value) || 0
+                    });
+                    document.getElementById('macroForm').reset();
+                    var qInp = document.getElementById('aiQuickMealInput');
+                    if (qInp) qInp.value = '';
+                    var qSt = document.getElementById('aiQuickMealStatus');
+                    if (qSt) qSt.classList.add('hidden');
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    renderDashboard();
+                    showToast('Added ' + name + '!');
+                });
+                on('mealViewGroupedBtn', 'click', function () {
+                    mealViewMode = 'grouped';
+                    document.getElementById('mealViewGroupedBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+                    document.getElementById('mealViewFlatBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+                    renderMacroTracker();
+                });
+                on('mealViewFlatBtn', 'click', function () {
+                    mealViewMode = 'flat';
+                    document.getElementById('mealViewFlatBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+                    document.getElementById('mealViewGroupedBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+                    renderMacroTracker();
+                });
+                on('mealFilterChips', 'click', function (e) {
+                    var btn = e.target.closest('[data-filter-slot]');
+                    if (!btn) return;
+                    mealFilterSlot = btn.getAttribute('data-filter-slot');
+                    renderMacroTracker();
+                });
+                on('carbBoostersList', 'click', function (e) {
+                    var btn = e.target.closest('[data-booster-idx]');
+                    if (!btn) return;
+                    var b = CARB_BOOSTERS[Number(btn.getAttribute('data-booster-idx'))];
+                    if (!b) return;
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                    var p = getActive();
+                    if (!p.macrosByDate) p.macrosByDate = {};
+                    if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                    p.macrosByDate[date].push({ id: 'm_' + Date.now(), name: b.name, serving: '1 serving', slot: 'Snack', pro: b.pro, carb: b.carb, fat: b.fat, source: 'Carb Booster' });
+                    scheduleCloudSync();
+                    renderMacroTracker();
+                    renderDashboard();
+                    showToast('Logged ' + b.name);
+                });
+                on('favoriteMealsList', 'click', function (e) {
+                    var delBtn = e.target.closest('[data-del-fav]');
+                    var logBtn = e.target.closest('[data-log-fav]');
+                    var p = getActive();
+                    if (delBtn) {
+                        var fid = delBtn.getAttribute('data-del-fav');
+                        p.favoriteMeals = (p.favoriteMeals || []).filter(function (f) { return f.id !== fid; });
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        showToast('Removed from favorites.');
+                        return;
+                    }
+                    if (logBtn) {
+                        var lfid = logBtn.getAttribute('data-log-fav');
+                        var fav = (p.favoriteMeals || []).find(function (f) { return f.id === lfid; });
+                        if (!fav) return;
+                        var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                        if (!p.macrosByDate) p.macrosByDate = {};
+                        if (!p.macrosByDate[date]) p.macrosByDate[date] = [];
+                        p.macrosByDate[date].push({
+                            id: 'm_' + Date.now(),
+                            name: fav.name,
+                            serving: fav.serving || '',
+                            slot: fav.slot || 'Snack',
+                            pro: Number(fav.pro) || 0,
+                            carb: Number(fav.carb) || 0,
+                            fat: Number(fav.fat) || 0,
+                            source: 'Favorite Meal'
+                        });
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        renderDashboard();
+                        showToast('Logged favorite: ' + fav.name);
+                    }
+                });
+                on('loggedMealsList', 'click', function (e) {
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                    var p = getActive();
+                    var meals = (p.macrosByDate && p.macrosByDate[date]) || [];
+                    var delBtn = e.target.closest('[data-del-meal]');
+                    if (delBtn) {
+                        var id = delBtn.getAttribute('data-del-meal');
+                        p.macrosByDate[date] = meals.filter(function (m) { return m.id !== id; });
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        renderDashboard();
+                        showToast('Meal deleted.');
+                        return;
+                    }
+                    var favBtn = e.target.closest('[data-fav-meal]');
+                    if (favBtn) {
+                        var fid = favBtn.getAttribute('data-fav-meal');
+                        var fm = meals.find(function (m) { return m.id === fid; });
+                        if (!fm) return;
+                        if (!Array.isArray(p.favoriteMeals)) p.favoriteMeals = [];
+                        if (!p.favoriteMeals.some(function (x) { return x.name.toLowerCase() === fm.name.toLowerCase(); })) {
+                            p.favoriteMeals.push({ id: 'fav_' + Date.now(), name: fm.name, serving: fm.serving || '', slot: fm.slot, pro: fm.pro, carb: fm.carb, fat: fm.fat });
+                            scheduleCloudSync();
+                            renderMacroTracker();
+                            showToast('Saved to favorites!');
+                        } else {
+                            showToast('Already in favorites.');
+                        }
+                        return;
+                    }
+                    var viewBtn = e.target.closest('[data-view-meal]');
+                    if (viewBtn) {
+                        var vid = viewBtn.getAttribute('data-view-meal');
+                        var vm = meals.find(function (m) { return m.id === vid; });
+                        if (!vm) return;
+                        activeNutMealId = vm.id;
+                        var vp = Number(vm.pro) || 0, vc = Number(vm.carb) || 0, vf = Number(vm.fat) || 0;
+                        var vcal = Math.round(vp * 4 + vc * 4 + vf * 9);
+                        var denom = Math.max(1, vcal);
+                        document.getElementById('nutModalNameInput').value = vm.name || '';
+                        document.getElementById('nutModalServingInput').value = vm.serving || '';
+                        document.getElementById('nutModalSlot').textContent = vm.slot || 'Meal';
+                        document.getElementById('nutModalProInput').value = vp;
+                        document.getElementById('nutModalCarbInput').value = vc;
+                        document.getElementById('nutModalFatInput').value = vf;
+                        document.getElementById('nutModalCal').textContent = vcal + ' kcal';
+                        document.getElementById('nutModalPro').textContent = vp + 'g (' + Math.round((vp * 4 / denom) * 100) + '%)';
+                        document.getElementById('nutModalCarb').textContent = vc + 'g (' + Math.round((vc * 4 / denom) * 100) + '%)';
+                        document.getElementById('nutModalFat').textContent = vf + 'g (' + Math.round((vf * 9 / denom) * 100) + '%)';
+                        document.getElementById('nutBarPro').style.width = Math.min(100, Math.round((vp * 4 / denom) * 100)) + '%';
+                        document.getElementById('nutBarCarb').style.width = Math.min(100, Math.round((vc * 4 / denom) * 100)) + '%';
+                        document.getElementById('nutBarFat').style.width = Math.min(100, Math.round((vf * 9 / denom) * 100)) + '%';
+                        var srcEl = document.getElementById('nutModalSource');
+                        if (srcEl) {
+                            if (vm.source) { srcEl.textContent = 'Source: ' + vm.source; srcEl.classList.remove('hidden'); }
+                            else { srcEl.classList.add('hidden'); }
+                        }
+                        var nm = document.getElementById('nutritionModal');
+                        nm.classList.remove('hidden'); nm.classList.add('flex');
+                    }
+                });
+                on('loggedMealsList', 'change', function (e) {
+                    var sel = e.target.closest('[data-move-meal]');
+                    if (!sel) return;
+                    var date = (document.getElementById('macroDateInput') || {}).value || todayISO();
+                    var p = getActive();
+                    var meals = (p.macrosByDate && p.macrosByDate[date]) || [];
+                    var m = meals.find(function (x) { return x.id === sel.getAttribute('data-move-meal'); });
+                    if (m) {
+                        m.slot = sel.value;
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        showToast('Moved to ' + sel.value);
+                    }
+                });
+
+                // Log Workout Tab: Splits, Focus, Builder, Cardio, Watch & Rest Timer
+                document.querySelectorAll('.split-mode-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        splitMode = btn.getAttribute('data-split-mode');
+                        selectedSplitId = splitMode === 'pr' ? 'strength' : 'ppl';
+                        renderRecommendedSplits();
+                        renderWeeklySplitPreview();
+                    });
+                });
+                on('recommendedSplitsList', 'click', function (e) {
+                    var btn = e.target.closest('[data-select-split]');
+                    if (!btn) return;
+                    selectedSplitId = btn.getAttribute('data-select-split');
+                    renderRecommendedSplits();
+                    renderWeeklySplitPreview();
+                });
+                on('weeklySplitPreview', 'click', function (e) {
+                    var btn = e.target.closest('[data-load-day]');
+                    if (!btn) return;
+                    var split = WORKOUT_SPLITS.find(function (s) { return s.id === selectedSplitId; });
+                    var day = split && split.week[Number(btn.getAttribute('data-load-day'))];
+                    if (!day || !day.exercises.length) return;
+                    if (document.getElementById('workoutNameInput')) document.getElementById('workoutNameInput').value = day.label;
+                    builderExercises = day.exercises.map(function (name) {
+                        var lib = findLibraryExercise(name) || { name: name, weight: 0, reps: 10, sets: 3, rest: 90 };
+                        return { name: name, weight: getSuggestedProgressiveWeight(name, lib.weight), reps: lib.reps, sets: lib.sets, rest: lib.rest, setRows: [] };
+                    });
+                    renderBuilder();
+                    saveWorkoutDraft();
+                    showToast('Loaded ' + day.label);
+                });
+                on('sessionFocusBar', 'click', function (e) {
+                    var btn = e.target.closest('[data-session-focus]');
+                    if (!btn) return;
+                    sessionFocus = btn.getAttribute('data-session-focus');
+                    var map = { hypertrophy: [10, 90], strength: [5, 180], fatloss: [14, 60], endurance: [16, 45] };
+                    var cfg = map[sessionFocus] || [10, 90];
+                    builderExercises.forEach(function (ex) { ex.reps = cfg[0]; ex.rest = cfg[1]; ex.setRows = []; });
+                    renderSessionFocusBar();
+                    renderBuilder();
+                    saveWorkoutDraft();
+                });
+                ['workoutNameInput', 'workoutDateInput', 'workoutDurationInput', 'workoutCaloriesInput'].forEach(function (id) {
+                    on(id, 'input', saveWorkoutDraft);
+                });
+                on('watchFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) { autoAnalyzeWatchSummary(ev.target.result); };
+                    r.readAsDataURL(f);
+                    e.target.value = '';
+                });
+                on('exerciseBuilder', 'input', function (e) {
+                    var t = e.target;
+                    if (t.hasAttribute('data-ex-idx')) {
+                        var idx = Number(t.getAttribute('data-ex-idx'));
+                        var field = t.getAttribute('data-field');
+                        if (builderExercises[idx]) {
+                            builderExercises[idx][field] = field === 'name' ? t.value : (Number(t.value) || 0);
+                            if (field === 'sets') renderBuilder();
+                            saveWorkoutDraft();
+                        }
+                    } else if (t.hasAttribute('data-set-ex')) {
+                        var exi = Number(t.getAttribute('data-set-ex'));
+                        var si = Number(t.getAttribute('data-set-idx'));
+                        var sf = t.getAttribute('data-set-field');
+                        if (builderExercises[exi] && builderExercises[exi].setRows && builderExercises[exi].setRows[si]) {
+                            builderExercises[exi].setRows[si][sf] = Number(t.value) || 0;
+                            saveWorkoutDraft();
+                        }
+                    }
+                });
+                on('exerciseBuilder', 'change', function (e) {
+                    var sel = e.target.closest('[data-swap-idx]');
+                    if (!sel || !sel.value) return;
+                    var idx = Number(sel.getAttribute('data-swap-idx'));
+                    var lib = findLibraryExercise(sel.value);
+                    if (builderExercises[idx] && lib) {
+                        builderExercises[idx].name = lib.name;
+                        builderExercises[idx].weight = getSuggestedProgressiveWeight(lib.name, lib.weight);
+                        builderExercises[idx].reps = lib.reps;
+                        builderExercises[idx].sets = lib.sets;
+                        builderExercises[idx].rest = lib.rest;
+                        builderExercises[idx].setRows = [];
+                        renderBuilder();
+                        saveWorkoutDraft();
+                    }
+                });
+                on('exerciseBuilder', 'click', function (e) {
+                    var rem = e.target.closest('[data-remove-ex]');
+                    if (rem) {
+                        builderExercises.splice(Number(rem.getAttribute('data-remove-ex')), 1);
+                        if (!builderExercises.length) builderExercises.push({ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] });
+                        renderBuilder();
+                        saveWorkoutDraft();
+                        return;
+                    }
+                    var mv = e.target.closest('[data-move-ex]');
+                    if (mv) {
+                        var i = Number(mv.getAttribute('data-move-ex'));
+                        var dir = Number(mv.getAttribute('data-dir'));
+                        var j = i + dir;
+                        if (j >= 0 && j < builderExercises.length) {
+                            var tmp = builderExercises[i];
+                            builderExercises[i] = builderExercises[j];
+                            builderExercises[j] = tmp;
+                            renderBuilder();
+                            saveWorkoutDraft();
+                        }
+                        return;
+                    }
+                    var ss = e.target.closest('[data-toggle-superset]');
+                    if (ss) {
+                        var sIdx = Number(ss.getAttribute('data-toggle-superset'));
+                        if (builderExercises[sIdx + 1]) {
+                            builderExercises[sIdx + 1].supersetWithPrev = !builderExercises[sIdx + 1].supersetWithPrev;
+                            renderBuilder();
+                            saveWorkoutDraft();
+                        }
+                    }
+                });
+                on('cardioBuilder', 'input', function (e) {
+                    var inp = e.target;
+                    if (!inp.hasAttribute('data-cardio-idx')) return;
+                    var ci = Number(inp.getAttribute('data-cardio-idx'));
+                    var cf = inp.getAttribute('data-cardio-field');
+                    if (builderCardios[ci]) {
+                        builderCardios[ci][cf] = inp.value;
+                        saveWorkoutDraft();
+                    }
+                });
+                on('cardioBuilder', 'click', function (e) {
+                    var rem = e.target.closest('[data-remove-cardio]');
+                    if (!rem) return;
+                    builderCardios.splice(Number(rem.getAttribute('data-remove-cardio')), 1);
+                    renderCardioBuilder();
+                    saveWorkoutDraft();
+                });
+                on('addCardioBtn', 'click', function () {
+                    builderCardios.push({ type: '', calories: '', distance: '', duration: '' });
+                    renderCardioBuilder();
+                    saveWorkoutDraft();
+                });
+                on('addExerciseBtn', 'click', function () {
+                    builderExercises.push({ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] });
+                    renderBuilder();
+                    saveWorkoutDraft();
+                });
+                on('saveWorkoutBtn', 'click', function () {
+                    var name = ((document.getElementById('workoutNameInput') || {}).value || '').trim() || 'Workout';
+                    var date = (document.getElementById('workoutDateInput') || {}).value || todayISO();
+                    var durationMin = Number((document.getElementById('workoutDurationInput') || {}).value) || 0;
+                    var caloriesBurned = Number((document.getElementById('workoutCaloriesInput') || {}).value) || 0;
+                    var cleanEx = builderExercises.filter(function (ex) { return (ex.name || '').trim(); });
+                    cleanEx.forEach(saveCustomExerciseIfNew);
+                    var cleanCardios = builderCardios.filter(function (c) { return c.type || c.calories || c.distance || c.duration; });
+                    var p = getActive();
+                    if (!Array.isArray(p.workouts)) p.workouts = [];
+                    if (editingWorkoutId) {
+                        var wIdx = p.workouts.findIndex(function (w) { return w.id === editingWorkoutId; });
+                        if (wIdx !== -1) {
+                            p.workouts[wIdx] = { id: editingWorkoutId, name: name, date: date, durationMin: durationMin, caloriesBurned: caloriesBurned, exercises: cleanEx, cardios: cleanCardios };
+                        }
+                        editingWorkoutId = null;
+                        document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
+                        document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
+                        showToast('Workout updated!');
+                    } else {
+                        p.workouts.push({ id: 'w_' + Date.now(), name: name, date: date, durationMin: durationMin, caloriesBurned: caloriesBurned, exercises: cleanEx, cardios: cleanCardios });
+                        showToast('Workout saved!');
+                    }
+                    document.getElementById('workoutNameInput').value = '';
+                    document.getElementById('workoutDurationInput').value = '';
+                    document.getElementById('workoutCaloriesInput').value = '';
+                    builderExercises = [{ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] }];
+                    builderCardios = [{ type: '', calories: '', distance: '', duration: '' }];
+                    clearWorkoutDraft();
+                    scheduleCloudSync();
+                    renderAll();
+                });
+                on('cancelEditWorkoutBtn', 'click', function () {
+                    editingWorkoutId = null;
+                    document.getElementById('saveWorkoutBtn').textContent = 'Save Workout';
+                    document.getElementById('cancelEditWorkoutBtn').classList.add('hidden');
+                    clearWorkoutDraft();
+                    showToast('Edit cancelled.');
+                });
+
+                // Rest Timer
+                on('restStartBtn', 'click', function () {
+                    var btn = document.getElementById('restStartBtn');
+                    if (restInterval) {
+                        clearInterval(restInterval);
+                        restInterval = null;
+                        if (btn) btn.textContent = 'Start';
+                    } else {
+                        if (btn) btn.textContent = 'Pause';
+                        restInterval = setInterval(function () {
+                            if (restSecondsLeft > 0) {
+                                restSecondsLeft--;
+                                updateRestDisplay();
+                            } else {
+                                clearInterval(restInterval);
+                                restInterval = null;
+                                if (btn) btn.textContent = 'Start';
+                                showToast('Rest finished!');
+                            }
+                        }, 1000);
+                    }
+                });
+                on('restResetBtn', 'click', function () {
+                    clearInterval(restInterval);
+                    restInterval = null;
+                    restSecondsLeft = 90;
+                    updateRestDisplay();
+                    var btn = document.getElementById('restStartBtn');
+                    if (btn) btn.textContent = 'Start';
+                });
+                document.querySelectorAll('.rest-preset').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        restSecondsLeft = Number(btn.getAttribute('data-rest')) || 90;
+                        updateRestDisplay();
+                    });
+                });
+
+                // History Tab
+                on('historyList', 'click', function (e) {
+                    var p = getActive();
+                    var delBtn = e.target.closest('[data-del-workout]');
+                    if (delBtn) {
+                        var wid = delBtn.getAttribute('data-del-workout');
+                        p.workouts = (p.workouts || []).filter(function (w) { return w.id !== wid; });
+                        scheduleCloudSync();
+                        renderAll();
+                        showToast('Workout deleted.');
+                        return;
+                    }
+                    var editBtn = e.target.closest('[data-edit-workout]');
+                    if (editBtn) {
+                        var ewid = editBtn.getAttribute('data-edit-workout');
+                        var w = (p.workouts || []).find(function (x) { return x.id === ewid; });
+                        if (!w) return;
+                        editingWorkoutId = w.id;
+                        document.getElementById('workoutNameInput').value = w.name || '';
+                        document.getElementById('workoutDateInput').value = w.date || todayISO();
+                        document.getElementById('workoutDurationInput').value = w.durationMin || '';
+                        document.getElementById('workoutCaloriesInput').value = w.caloriesBurned || '';
+                        builderExercises = JSON.parse(JSON.stringify(w.exercises || []));
+                        if (!builderExercises.length) builderExercises = [{ name: '', weight: 0, reps: 10, sets: 3, rest: 90, setRows: [] }];
+                        builderCardios = Array.isArray(w.cardios) && w.cardios.length ? JSON.parse(JSON.stringify(w.cardios)) : [{ type: '', calories: '', distance: '', duration: '' }];
+                        document.getElementById('saveWorkoutBtn').textContent = 'Update Workout';
+                        document.getElementById('cancelEditWorkoutBtn').classList.remove('hidden');
+                        switchTab('log');
+                        showToast('Editing: ' + (w.name || 'Workout'));
+                    }
+                });
+
+                // Body & Goals Tab + Profiles
+                on('profileSelect', 'change', function (e) {
+                    appState.activeProfileId = e.target.value;
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Switched profile to ' + (getActive().name || e.target.value));
+                });
+                on('newProfileBtn', 'click', function () {
+                    var m = document.getElementById('newProfileModal');
+                    if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+                });
+                on('closeNewProfileBtn', 'click', function () {
+                    var m = document.getElementById('newProfileModal');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+                });
+                on('createProfileConfirmBtn', 'click', function () {
+                    var name = ((document.getElementById('newProfileNameInput') || {}).value || '').trim();
+                    if (!name) { showToast('Enter a profile name.'); return; }
+                    var id = 'p_' + Date.now();
+                    appState.profiles[id] = { name: name, weightKg: 75, goalWeightKg: 75, bodyFat: 0, calTarget: 2200, workouts: [], bodyScans: [], macrosByDate: {} };
+                    appState.activeProfileId = id;
+                    document.getElementById('newProfileNameInput').value = '';
+                    var m = document.getElementById('newProfileModal');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Created profile: ' + name);
+                });
+                on('reloadCloudProfileBtn', 'click', pullFromCloud);
+                on('sexMaleBtn', 'click', function () { getActive().sex = 'male'; scheduleCloudSync(); renderBodyAndGoals(); });
+                on('sexFemaleBtn', 'click', function () { getActive().sex = 'female'; scheduleCloudSync(); renderBodyAndGoals(); });
+                on('calModeAutoBtn', 'click', function () { getActive().calMode = 'auto'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); });
+                on('calModeManualBtn', 'click', function () { getActive().calMode = 'manual'; scheduleCloudSync(); renderBodyAndGoals(); renderDashboard(); });
+                on('macroModeRecBtn', 'click', function () { getActive().macroMode = 'recommended'; scheduleCloudSync(); renderBodyAndGoals(); renderMacroTracker(); renderDashboard(); });
+                on('macroModeCustomBtn', 'click', function () { getActive().macroMode = 'custom'; scheduleCloudSync(); renderBodyAndGoals(); renderMacroTracker(); renderDashboard(); });
+                ['slidePro', 'slideCarb', 'slideFat'].forEach(function (id) {
+                    on(id, 'input', function () {
+                        var p = getActive();
+                        p.proPct = Number(document.getElementById('slidePro').value) || 30;
+                        p.carbPct = Number(document.getElementById('slideCarb').value) || 40;
+                        p.fatPct = Number(document.getElementById('slideFat').value) || 30;
+                        document.getElementById('slideProVal').textContent = p.proPct + '%';
+                        document.getElementById('slideCarbVal').textContent = p.carbPct + '%';
+                        document.getElementById('slideFatVal').textContent = p.fatPct + '%';
+                        scheduleCloudSync();
+                        renderMacroTracker();
+                        renderDashboard();
+                    });
+                });
+                on('saveProfileBtn', 'click', function () {
+                    var p = getActive();
+                    p.name = (document.getElementById('profName').value || '').trim() || 'Main';
+                    p.weightKg = dispToKg(document.getElementById('profWeight').value);
+                    p.goalWeightKg = dispToKg(document.getElementById('profGoalWeight').value);
+                    p.heightIn = Number(document.getElementById('profHeight').value) || 0;
+                    p.age = Number(document.getElementById('profAge').value) || 0;
+                    p.activity = Number(document.getElementById('profActivity').value) || 1.55;
+                    p.bodyFat = Number(document.getElementById('profBodyFat').value) || 0;
+                    if (p.calMode !== 'auto') p.calTarget = Number(document.getElementById('profCalTarget').value) || 2400;
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Profile & goals saved!');
+                });
+                on('checkInForm', 'submit', function (e) {
+                    e.preventDefault();
+                    var d = document.getElementById('checkInDate').value || todayISO();
+                    var w = Number(document.getElementById('checkInWeight').value);
+                    var bf = Number(document.getElementById('checkInBf').value) || 0;
+                    if (!w) { showToast('Enter a weight first.'); return; }
+                    var p = getActive();
+                    if (!Array.isArray(p.bodyScans)) p.bodyScans = [];
+                    var wKg = dispToKg(w);
+                    var dup = p.bodyScans.find(function (s) {
+                        return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
+                    });
+                    if (dup) {
+                        if (bf) dup.bf = bf;
+                        showToast('Entry already exists for ' + d + ' — skipped duplicate.');
+                    } else {
+                        p.bodyScans.push({ id: 's_' + Date.now(), date: d, weightKg: wKg, bf: bf });
+                        showToast('Check-in logged!');
+                    }
+                    p.weightKg = wKg;
+                    if (bf) p.bodyFat = bf;
+                    document.getElementById('checkInWeight').value = '';
+                    document.getElementById('checkInBf').value = '';
+                    scheduleCloudSync();
+                    renderAll();
+                });
+                on('bodyScanTableBody', 'click', function (e) {
+                    var del = e.target.closest('[data-del-scan]');
+                    if (!del) return;
+                    var sid = del.getAttribute('data-del-scan');
+                    var p = getActive();
+                    p.bodyScans = (p.bodyScans || []).filter(function (s) { return s.id !== sid; });
+                    scheduleCloudSync();
+                    renderAll();
+                    showToast('Scan deleted.');
+                });
+
+                // Body Scan Modal
+                on('openBodyScanBtn', 'click', function () {
+                    var sd = document.getElementById('bodyScanDate');
+                    if (sd && !sd.value) sd.value = todayISO();
+                    var m = document.getElementById('bodyScanModal');
+                    if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+                });
+                on('closeBodyScanBtn', 'click', function () {
+                    stopBodyCamera();
+                    var m = document.getElementById('bodyScanModal');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+                });
+                on('bodyOpenCamBtn', 'click', function () {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        document.getElementById('bodyScanStatus').textContent = 'Camera unavailable; use Upload Scan.';
+                        return;
+                    }
+                    var prevImg = document.getElementById('bodyPreviewImg');
+                    if (prevImg) { prevImg.classList.add('hidden'); prevImg.src = ''; }
+                    document.getElementById('bodyScanStatus').textContent = 'Starting camera...';
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+                        .then(function (s) {
+                            bodyStream = s;
+                            var v = document.getElementById('bodyVideo');
+                            v.srcObject = s;
+                            v.classList.remove('hidden');
+                            if (v.play) v.play().catch(function () {});
+                            document.getElementById('bodySnapBtn').classList.remove('hidden');
+                            document.getElementById('bodyScanStatus').textContent = 'Camera ready. Tap Capture.';
+                        })
+                        .catch(function (err) {
+                            document.getElementById('bodyScanStatus').textContent = 'Camera error: ' + (err && err.message ? err.message : 'permission denied') + '. Use Upload Scan.';
+                        });
+                });
+                on('bodySnapBtn', 'click', function () {
+                    var v = document.getElementById('bodyVideo');
+                    if (!v || !v.videoWidth || !v.videoHeight) {
+                        document.getElementById('bodyScanStatus').textContent = 'Camera is still warming up—tap Capture again in a moment.';
+                        return;
+                    }
+                    var c = document.createElement('canvas');
+                    c.width = v.videoWidth;
+                    c.height = v.videoHeight;
+                    var ctx = c.getContext('2d');
+                    if (!ctx) return;
+                    ctx.drawImage(v, 0, 0, c.width, c.height);
+                    var dataUrl = c.toDataURL('image/jpeg', 0.92);
+                    var img = document.getElementById('bodyPreviewImg');
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                    stopBodyCamera();
+                    autoAnalyzeBodyScan(dataUrl);
+                });
+                on('bodyFileInput', 'change', function (e) {
+                    var f = e.target.files && e.target.files[0];
+                    if (!f) return;
+                    var r = new FileReader();
+                    r.onload = function (ev) {
+                        stopBodyCamera();
+                        var rawDataUrl = ev.target.result;
+                        var img = document.getElementById('bodyPreviewImg');
+                        var tempImg = new Image();
+                        tempImg.onload = function () {
+                            var c = document.createElement('canvas');
+                            c.width = tempImg.naturalWidth || tempImg.width || 1280;
+                            c.height = tempImg.naturalHeight || tempImg.height || 720;
+                            c.getContext('2d').drawImage(tempImg, 0, 0, c.width, c.height);
+                            var jpegUrl = c.toDataURL('image/jpeg', 0.92);
+                            img.src = jpegUrl;
+                            img.classList.remove('hidden');
+                            autoAnalyzeBodyScan(jpegUrl);
+                        };
+                        tempImg.onerror = function () {
+                            img.classList.add('hidden');
+                            document.getElementById('bodyScanStatus').textContent = 'Preview unavailable for this file format. Trying AI read anyway...';
+                            autoAnalyzeBodyScan(rawDataUrl);
+                        };
+                        tempImg.src = rawDataUrl;
+                    };
+                    r.readAsDataURL(f);
+                    e.target.value = '';
+                });
+                on('logBodyScanBtn', 'click', function () {
+                    var d = document.getElementById('bodyScanDate').value || todayISO();
+                    var w = Number(document.getElementById('bodyScanWeight').value);
+                    var bf = Number(document.getElementById('bodyScanBf').value) || 0;
+                    if (!w) { showToast('Enter or scan a weight first.'); return; }
+                    var p = getActive();
+                    if (!Array.isArray(p.bodyScans)) p.bodyScans = [];
+                    var wKg = dispToKg(w);
+                    var dup = p.bodyScans.find(function (s) {
+                        return s.date === d && Math.abs((Number(s.weightKg) || 0) - wKg) < 0.05;
+                    });
+                    if (dup) {
+                        if (bf) dup.bf = bf;
+                        showToast('Entry already exists for ' + d + ' — skipped duplicate.');
+                    } else {
+                        p.bodyScans.push({ id: 's_' + Date.now(), date: d, weightKg: wKg, bf: bf });
+                        showToast('Body scan logged!');
+                    }
+                    p.weightKg = wKg;
+                    if (bf) p.bodyFat = bf;
+                    stopBodyCamera();
+                    var m = document.getElementById('bodyScanModal');
+                    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+                    scheduleCloudSync();
+                    renderAll();
+                });
 
                 // Flush any pending cloud save when switching away or closing the tab
                 window.addEventListener('beforeunload', flushCloudSync);
